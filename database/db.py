@@ -2,15 +2,19 @@ import json
 import os
 import sqlite3
 
-# Store the SQLite database file inside the database/ folder
+# Store the SQLite database file inside the database/ folder unless DATABASE_PATH is configured
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "trip_planner.db")
+DB_PATH = os.environ.get("DATABASE_PATH") or os.path.join(BASE_DIR, "trip_planner.db")
 
 
 def get_db_connection():
     """Open and return a SQLite connection with dictionary-like row access."""
-    conn = sqlite3.connect(DB_PATH)
+    db_dir = os.path.dirname(os.path.abspath(DB_PATH))
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 5000")
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 

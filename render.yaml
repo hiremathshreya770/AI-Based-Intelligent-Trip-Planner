@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: ai-based-intelligent-trip-planner
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_DEBUG
+        value: "false"
+      - key: DEFAULT_FUEL_PRICE
+        value: "102"
+      - key: DEFAULT_CAR_MILEAGE
+        value: "15"
+      - key: DEFAULT_BIKE_MILEAGE
+        value: "45"

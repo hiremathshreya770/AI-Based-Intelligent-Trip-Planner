@@ -6,6 +6,7 @@ import re
 import sqlite3
 from dotenv import load_dotenv
 from flask import Flask, Response, flash, jsonify, redirect, render_template, request, session, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import (
@@ -44,6 +45,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 # Create the Flask application instance
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 # Secret key is required to sign Flask session cookies securely
 app.secret_key = (
@@ -369,6 +371,12 @@ def _summarize_itinerary_for_storage(plan):
 def home():
     """Render the home page."""
     return render_template("index.html")
+
+
+@app.route("/healthz")
+def healthz():
+    """Lightweight health check endpoint for cloud hosting (Render)."""
+    return jsonify({"status": "ok"}), 200
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -1169,4 +1177,6 @@ def internal_server_error(_error):
 if __name__ == "__main__":
     # Enable debug mode only when FLASK_DEBUG=true is explicitly set
     debug_enabled = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
-    app.run(debug=debug_enabled)
+    port = int(os.environ.get("PORT", "5000"))
+    host = os.environ.get("HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")
+    app.run(host=host, port=port, debug=debug_enabled)

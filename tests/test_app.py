@@ -125,6 +125,9 @@ class TripPlannerTestCase(unittest.TestCase):
             self.assertEqual(css_resp.status_code, 200)
         with self.client.get("/static/js/script.js") as js_resp:
             self.assertEqual(js_resp.status_code, 200)
+        with self.client.get("/healthz") as health_resp:
+            self.assertEqual(health_resp.status_code, 200)
+            self.assertEqual((health_resp.get_json() or {}).get("status"), "ok")
 
         # Protected routes redirect to /login when logged out
         for path in [
