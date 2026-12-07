@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Based Intelligent Trip Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% include '_navbar.html' %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container flash-container">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <main>
+        <!-- Hero Section -->
+        <section id="home" class="hero">
+            <div class="container hero-container">
+                <div class="hero-content">
+                    <span class="hero-badge">Smart Travel Companion</span>
+                    <h1>Plan Your Perfect Trip with AI</h1>
+                    <p class="hero-subtitle">
+                        Get personalized travel itineraries based on your destination, budget, interests and travel preferences.
+                    </p>
+                    <div class="hero-actions">
+                        {% if session.get('user_id') %}
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+                        {% else %}
+                            <a href="{{ url_for('register') }}" class="btn btn-primary">Start Planning</a>
+                        {% endif %}
+                        <a href="#features" class="btn btn-outline">Explore Features</a>
+                    </div>
+                </div>
+
+                <!-- Clean Travel Illustration Card (conceptual, no fake live data) -->
+                <div class="hero-visual" aria-hidden="true">
+                    <div class="travel-card">
+                        <div class="travel-card-header">
+                            <span class="dot dot-teal"></span>
+                            <span class="dot dot-amber"></span>
+                            <span class="dot dot-slate"></span>
+                        </div>
+                        <div class="travel-steps">
+                            <div class="travel-step">
+                                <span class="step-number">1</span>
+                                <div>
+                                    <h3>Share Preferences</h3>
+                                    <p>Destination, budget &amp; interests</p>
+                                </div>
+                            </div>
+                            <div class="travel-step">
+                                <span class="step-number">2</span>
+                                <div>
+                                    <h3>Smart Organization</h3>
+                                    <p>Tailored suggestions &amp; weather context</p>
+                                </div>
+                            </div>
+                            <div class="travel-step">
+                                <span class="step-number">3</span>
+                                <div>
+                                    <h3>Ready-to-Use Plan</h3>
+                                    <p>Clear day-by-day travel structure</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section id="features" class="features">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag">Features</span>
+                    <h2>Everything You Need to Plan Smarter</h2>
+                    <p>Designed to bring your travel planning workflow together in one clear, easy-to-use place.</p>
+                </div>
+
+                <div class="features-grid">
+                    <!-- Feature 1 -->
+                    <article class="feature-card">
+                        <div class="feature-icon icon-blue" aria-hidden="true">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                            </svg>
+                        </div>
+                        <h3>Personalized Itinerary</h3>
+                        <p>Create structured day-by-day travel schedules tailored to your preferred pace, style, and interests.</p>
+                    </article>
+
+                    <!-- Feature 2 -->
+                    <article class="feature-card">
+                        <div class="feature-icon icon-teal" aria-hidden="true">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                                <line x1="2" y1="10" x2="22" y2="10"></line>
+                            </svg>
+                        </div>
+                        <h3>Budget Planning</h3>
+                        <p>Keep track of expected travel expenses and plan trips that comfortably fit within your target budget.</p>
+                    </article>
+
+                    <!-- Feature 3 -->
+                    <article class="feature-card">
+                        <div class="feature-icon icon-amber" aria-hidden="true">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="5"></circle>
+                                <line x1="12" y1="1" x2="12" y2="3"></line>
+                                <line x1="12" y1="21" x2="12" y2="23"></line>
+                                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                                <line x1="1" y1="12" x2="3" y2="12"></line>
+                                <line x1="21" y1="12" x2="23" y2="12"></line>
+                            </svg>
+                        </div>
+                        <h3>Weather-Based Suggestions</h3>
+                        <p>Adapt activities and travel timing around seasonal and weather conditions for a smoother journey.</p>
+                    </article>
+
+                    <!-- Feature 4 -->
+                    <article class="feature-card">
+                        <div class="feature-icon icon-indigo" aria-hidden="true">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                        </div>
+                        <h3>Smart Travel Recommendations</h3>
+                        <p>Discover relevant places, experiences, and practical travel ideas matched to your preferences.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="about">
+            <div class="container">
+                <div class="about-box">
+                    <span class="section-tag">About the Project</span>
+                    <h2>Built to Simplify Travel Planning</h2>
+                    <p class="about-text">
+                        AI-Based Intelligent Trip Planner helps users plan trips by combining personalized recommendations, budget estimation, weather information and travel details in one platform.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Simple Footer -->
+    <footer class="footer">
+        <div class="container footer-container">
+            <p class="footer-brand">AI-Based Intelligent Trip Planner &copy; 2026</p>
+            <div class="footer-links">
+                <a href="#home">Home</a>
+                <a href="#features">Features</a>
+                <a href="#about">About</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

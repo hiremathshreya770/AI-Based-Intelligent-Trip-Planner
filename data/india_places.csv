@@ -1,0 +1,149 @@
+place_id,place_name,district,state,latitude,longitude,place_type,tourism_category,aliases
+IN-001,Visakhapatnam,Visakhapatanam,Andhra Pradesh,17.68009,83.20161,Coastal City,Beaches & Port,
+IN-002,Vijayawada,NTR,Andhra Pradesh,16.50745,80.6466,Major City,Culture & Heritage,
+IN-003,Tirupati,Tirupati,Andhra Pradesh,13.63551,79.41989,Pilgrimage City,Religious & Culture,
+IN-004,Araku Valley,Alluri Sitharama Raju,Andhra Pradesh,18.32344,82.88058,Hill Station,Nature & Adventure,Araku
+IN-005,Amaravati,Guntūr District,Andhra Pradesh,16.514,80.516,State Capital,History & Culture,
+IN-006,Itanagar,Papum Pare District,Arunachal Pradesh,27.08694,93.60987,State Capital,Culture & Nature,
+IN-007,Ziro,Lower Subansiri,Arunachal Pradesh,27.59497,93.83854,Valley Town,Nature & Culture,
+IN-008,Bomdila,West Kameng,Arunachal Pradesh,27.26475,92.42472,Hill Town,Nature & Culture,
+IN-009,Guwahati,Kamrup Metropolitan District,Assam,26.1844,91.7458,Major City,Culture & Riverfront,
+IN-010,Kaziranga,Golaghat,Assam,26.6581,93.39274,National Park Gateway,Nature & Wildlife,Kaziranga National Park
+IN-011,Jorhat,Jorhat district,Assam,26.75751,94.20306,Cultural Town,Culture & Tea Gardens,
+IN-012,Patna,Patna district,Bihar,25.59408,85.13563,State Capital,History & Culture,
+IN-013,Bodh Gaya,Gaya District,Bihar,24.69808,84.9869,Heritage Town,Religious & History,
+IN-014,Rajgir,Nalanda,Bihar,25.02828,85.42079,Historic Town,History & Nature,
+IN-015,Raipur,Raipur district,Chhattisgarh,21.23333,81.63333,State Capital,City & Culture,
+IN-016,Jagdalpur,Bastar,Chhattisgarh,19.08136,82.02131,Cultural Town,Nature & Waterfalls,Chitrakote
+IN-017,Bilaspur,Bilāspur District,Chhattisgarh,22.08005,82.15543,Major City,Nature & Heritage,
+IN-018,Panaji,North Goa,Goa,15.49899,73.82821,State Capital,Beaches & Heritage,Goa
+IN-019,Calangute,North Goa,Goa,15.5439,73.7553,Beach Town,Beaches & Nightlife,
+IN-020,Baga,North Goa,Goa,15.56517,73.75517,Beach Destination,Beaches & Food,Baga Beach
+IN-021,Palolem,South Goa,Goa,15.0128,74.02195,Beach Destination,Beaches & Nature,Palolem Beach
+IN-022,Margao,South Goa,Goa,15.27501,73.95786,Major Town,Culture & Heritage,Madgaon
+IN-023,Ahmedabad,Ahmadābād District,Gujarat,23.02579,72.58727,Major City,History & Food,
+IN-024,Gandhinagar,Gāndhīnagar District,Gujarat,23.21667,72.68333,State Capital,Culture & Parks,
+IN-025,Dwarka,Devbhumi Dwarka,Gujarat,22.23944,68.96778,Coastal Pilgrimage,Religious & Beaches,
+IN-026,Somnath,Gir Somnath,Gujarat,20.9077,70.36786,Coastal Pilgrimage,Religious & History,
+IN-027,Sasan Gir,Gir Somnath,Gujarat,21.09155,70.80863,National Park Gateway,Nature & Wildlife,Gir National Park
+IN-028,Bhuj,Kutch,Gujarat,23.25397,69.66928,Heritage City,Culture & Desert,Rann of Kutch;Kutch
+IN-029,Vadodara,Vadodara,Gujarat,22.29941,73.20812,Major City,History & Culture,
+IN-030,Kevadia,Narmada,Gujarat,21.88851,73.68933,Monument & Nature,Sightseeing & Nature,Statue of Unity
+IN-031,Gurugram,Gurugram,Haryana,28.4601,77.02635,Major City,Shopping & Food,Gurgaon
+IN-032,Kurukshetra,Kurukshetra,Haryana,29.9657,76.837,Historic City,History & Religious,
+IN-033,Panchkula,Panchkula district,Haryana,30.69461,76.8504,Hill Foothills City,Nature & Sightseeing,
+IN-034,Faridabad,Faridabad,Haryana,28.41124,77.31316,Major City,Culture & Shopping,
+IN-035,Shimla,Shimla district,Himachal Pradesh,31.10442,77.16662,State Capital,Hill Station & Heritage,
+IN-036,Manali,Kullu,Himachal Pradesh,32.2574,77.17481,Hill Station,Adventure & Nature,
+IN-037,Dharamshala,Kāngra District,Himachal Pradesh,32.22006,76.32013,Hill Station,Culture & Nature,McLeod Ganj
+IN-038,Dalhousie,Chamba,Himachal Pradesh,32.55219,75.94663,Hill Station,Nature & Heritage,
+IN-039,Kasol,Kullu,Himachal Pradesh,32.01043,77.3166,Backpacker Village,Adventure & Nature,Parvati Valley
+IN-040,Ranchi,Rānchī District,Jharkhand,23.34316,85.3094,State Capital,Nature & Waterfalls,
+IN-041,Deoghar,Deoghar,Jharkhand,24.48983,86.69902,Pilgrimage Town,Religious & Culture,
+IN-042,Jamshedpur,East Singhbhum District,Jharkhand,22.80278,86.18545,Major City,Parks & Nature,
+IN-043,Netarhat,Latehar,Jharkhand,23.74423,84.49984,Hill Station,Nature & Sightseeing,
+IN-044,Bengaluru,Bengaluru Urban,Karnataka,12.97194,77.59369,State Capital,Food & Nightlife,Bangalore
+IN-045,Mysuru,Mysuru,Karnataka,12.29791,76.63925,Heritage City,History & Culture,Mysore
+IN-046,Coorg,Coorg,Karnataka,12.42602,75.7382,Hill Station,Nature & Coffee Estates,Madikeri
+IN-047,Chikkamagaluru,Chikkamagaluru,Karnataka,13.32231,75.774,Hill Station,Nature & Adventure,Chikmagalur
+IN-048,Hampi,Vijayanagara,Karnataka,15.3358,76.46102,UNESCO Heritage Site,History & Culture,
+IN-049,Gokarna,Kanara North District,Karnataka,14.55,74.31667,Coastal Town,Beaches & Religious,
+IN-050,Udupi,Udupi,Karnataka,13.33467,74.74617,Coastal Temple Town,Food & Beaches,
+IN-051,Mangaluru,Dakshina Kannada District,Karnataka,12.91723,74.85603,Coastal City,Beaches & Food,Mangalore
+IN-052,Kochi,Ernakulam District,Kerala,9.93988,76.26022,Port City,History & Culture,Cochin
+IN-053,Munnar,Idukki district,Kerala,10.08818,77.06239,Hill Station,Nature & Tea Gardens,
+IN-054,Alappuzha,Alleppey District,Kerala,9.49004,76.3264,Backwater Town,Nature & Boating,Alleppey
+IN-055,Thiruvananthapuram,Thiruvananthapuram,Kerala,8.4855,76.94924,State Capital,Beaches & Heritage,Trivandrum
+IN-056,Varkala,Thiruvananthapuram,Kerala,8.7333,76.7167,Cliff Beach Town,Beaches & Nature,
+IN-057,Thekkady,Idukki district,Kerala,9.62512,77.1272,Wildlife Sanctuary,Nature & Wildlife,Periyar
+IN-058,Kozhikode,Kozhikode,Kerala,11.24802,75.7804,Coastal City,Food & Beaches,Calicut
+IN-059,Bhopal,Bhopal District,Madhya Pradesh,23.25469,77.40289,State Capital,Lakes & History,
+IN-060,Indore,Indore district,Madhya Pradesh,22.71792,75.8333,Major City,Food & Heritage,
+IN-061,Khajuraho,Chhatarpur,Madhya Pradesh,24.84809,79.93351,UNESCO Heritage Town,History & Culture,
+IN-062,Ujjain,Ujjain district,Madhya Pradesh,23.18239,75.77643,Pilgrimage City,Religious & History,
+IN-063,Pachmarhi,Hoshangābād District,Madhya Pradesh,22.46791,78.43312,Hill Station,Nature & Waterfalls,
+IN-064,Jabalpur,Jabalpur district,Madhya Pradesh,23.16697,79.95006,Major City,Nature & Waterfalls,
+IN-065,Mumbai,Mumbai,Maharashtra,19.07283,72.88261,State Capital,Food & Nightlife,Bombay
+IN-066,Pune,Pune,Maharashtra,18.51957,73.85535,Major City,Culture & History,
+IN-067,Mahabaleshwar,Satara,Maharashtra,17.92428,73.65758,Hill Station,Nature & Sightseeing,
+IN-068,Nashik,Nashik,Maharashtra,19.99727,73.79096,Pilgrimage & Wine City,Religious & Culture,
+IN-069,Chhatrapati Sambhajinagar,Aurangabad District,Maharashtra,19.87757,75.34226,Heritage City,History & Culture,Aurangabad;Ajanta;Ellora
+IN-070,Nagpur,Nagpur,Maharashtra,21.14631,79.08491,Major City,Nature & Culture,
+IN-071,Imphal,Imphal East,Manipur,24.80805,93.9442,State Capital,Culture & History,
+IN-072,Loktak Lake,Bishnupur,Manipur,24.4975,93.77791,Freshwater Lake,Nature & Sightseeing,Moirang
+IN-073,Shillong,East Khasi Hills District,Meghalaya,25.56892,91.88313,State Capital,Hill Station & Music,
+IN-074,Dawki,West Jaintia Hills,Meghalaya,25.43596,92.19132,River Town,Nature & Adventure,
+IN-075,Aizawl,Aizawl district,Mizoram,23.72894,92.71791,State Capital,Hill City & Culture,
+IN-076,Kohima,Kohima,Nagaland,25.67467,94.11099,State Capital,Culture & History,
+IN-077,Dimapur,Dimapur,Nagaland,25.91174,93.7217,Gateway City,Culture & History,
+IN-078,Bhubaneswar,Khordha,Odisha,20.27241,85.83385,State Capital,History & Temples,
+IN-079,Puri,Puri,Odisha,19.79825,85.82494,Coastal Pilgrimage,Beaches & Religious,
+IN-080,Konark,Puri,Odisha,19.89021,86.09761,UNESCO Heritage Town,History & Beaches,
+IN-081,Cuttack,Cuttack District,Odisha,20.46497,85.87927,Historic City,History & Shopping,
+IN-082,Amritsar,Amritsar,Punjab,31.62234,74.87534,Heritage & Pilgrimage,Religious & Food,
+IN-083,Ludhiana,Ludhiana district,Punjab,30.91204,75.85379,Major City,Food & Shopping,
+IN-084,Patiala,Patiala district,Punjab,30.33625,76.3922,Heritage City,History & Culture,
+IN-085,Jaipur,Jaipur,Rajasthan,26.91962,75.78781,State Capital,History & Shopping,Pink City
+IN-086,Udaipur,Udaipur District,Rajasthan,24.58584,73.71346,Lake City,History & Culture,
+IN-087,Jodhpur,Jodhpur,Rajasthan,26.26841,73.00594,Heritage City,History & Culture,Blue City
+IN-088,Jaisalmer,Jaisalmer,Rajasthan,26.91763,70.90387,Desert City,Adventure & History,Golden City
+IN-089,Pushkar,Ajmer,Rajasthan,26.49022,74.55211,Pilgrimage Town,Religious & Culture,
+IN-090,Mount Abu,Sirohi,Rajasthan,24.59365,72.71756,Hill Station,Nature & Sightseeing,
+IN-091,Gangtok,Gangtok district,Sikkim,27.32574,88.61216,State Capital,Hill Station & Culture,
+IN-092,Pelling,West Sikkim,Sikkim,27.28952,88.25764,Hill Town,Nature & Sightseeing,Gyalshing
+IN-093,Namchi,South District,Sikkim,27.16494,88.3638,Hill Town,Culture & Nature,
+IN-094,Chennai,Chennai district,Tamil Nadu,13.08784,80.27847,State Capital,Beaches & Culture,Madras
+IN-095,Ooty,Nilgiris District,Tamil Nadu,11.4134,76.69521,Hill Station,Nature & Sightseeing,Udhagamandalam
+IN-096,Kodaikanal,Dindigul,Tamil Nadu,10.23925,77.48932,Hill Station,Nature & Boating,
+IN-097,Madurai,Madurai,Tamil Nadu,9.919,78.11953,Temple City,History & Culture,
+IN-098,Coimbatore,Coimbatore district,Tamil Nadu,11.00555,76.96612,Major City,Culture & Nature,
+IN-099,Rameswaram,Ramanathapuram,Tamil Nadu,9.2885,79.31271,Island Pilgrimage,Religious & Beaches,
+IN-100,Kanyakumari,Kanniyakumari,Tamil Nadu,8.09008,77.53841,Coastal Town,Sightseeing & Beaches,Kanniyakumari
+IN-101,Mahabalipuram,Chengalpattu district,Tamil Nadu,12.62311,80.19519,Heritage Beach Town,History & Beaches,Mamallapuram
+IN-102,Hyderabad,Hyderabad District,Telangana,17.38405,78.45636,State Capital,History & Food,
+IN-103,Warangal,Hanamkonda,Telangana,18.0,79.58333,Heritage City,History & Culture,
+IN-104,Nizamabad,Nizamabad District,Telangana,18.67154,78.0988,Historic City,History & Nature,
+IN-105,Agartala,West Tripura,Tripura,23.83605,91.27939,State Capital,History & Culture,
+IN-106,Udaipur (Tripura),Gomati,Tripura,23.53333,91.48333,Heritage Town,Religious & Lakes,
+IN-107,Lucknow,Lucknow,Uttar Pradesh,26.83928,80.92313,State Capital,History & Food,
+IN-108,Agra,Agra,Uttar Pradesh,27.18333,78.01667,UNESCO Heritage City,History & Culture,Taj Mahal
+IN-109,Varanasi,Varanasi,Uttar Pradesh,25.31668,83.01041,Pilgrimage City,Religious & Culture,Kashi;Banaras
+IN-110,Ayodhya,Ayodhya,Uttar Pradesh,26.79909,82.2047,Pilgrimage City,Religious & History,
+IN-111,Mathura,Mathura district,Uttar Pradesh,27.5035,77.67215,Pilgrimage City,Religious & Culture,Vrindavan
+IN-112,Dehradun,Dehradun,Uttarakhand,30.32443,78.03392,State Capital,Nature & Education Hub,
+IN-113,Rishikesh,Dehradun,Uttarakhand,30.10778,78.29255,Adventure & Yoga Town,Adventure & Religious,
+IN-114,Haridwar,Haridwar,Uttarakhand,29.94791,78.16025,Pilgrimage City,Religious & Culture,
+IN-115,Mussoorie,Dehradun,Uttarakhand,30.45498,78.07068,Hill Station,Nature & Sightseeing,
+IN-116,Nainital,Nainital,Uttarakhand,29.39743,79.44686,Lake Hill Station,Nature & Boating,
+IN-117,Jim Corbett,Nainital,Uttarakhand,29.39484,79.12693,National Park Gateway,Nature & Wildlife,Corbett;Ramnagar
+IN-118,Kolkata,Kolkata,West Bengal,22.56263,88.36304,State Capital,Culture & Food,Calcutta
+IN-119,Darjeeling,Darjeeling,West Bengal,27.03333,88.26667,Hill Station,Nature & Tea Gardens,
+IN-120,Kalimpong,Kalimpong,West Bengal,27.03461,88.63084,Hill Town,Nature & Culture,
+IN-121,Siliguri,Darjeeling,West Bengal,26.71004,88.42851,Gateway City,Shopping & Transit,
+IN-122,Sundarbans,South 24 Parganas,West Bengal,21.97439,88.81487,National Park,Nature & Wildlife,Gosaba
+IN-123,Port Blair,South Andamans,Andaman and Nicobar Islands,11.66613,92.74635,UT Capital,Beaches & History,Andaman;Sri Vijaya Puram
+IN-124,Havelock Island,South Andaman,Andaman and Nicobar Islands,11.9652,92.99562,Island Destination,Beaches & Diving,Swaraj Dweep
+IN-125,Chandigarh,Chandigarh District,Chandigarh,30.73629,76.7884,UT & State Capital,Architecture & Gardens,
+IN-126,Daman,Daman,Dadra and Nagar Haveli and Daman and Diu,20.41431,72.83236,Coastal UT Town,Beaches & History,
+IN-127,Diu,Diu,Dadra and Nagar Haveli and Daman and Diu,20.71405,70.98224,Island UT Town,Beaches & History,
+IN-128,Silvassa,Dadra and Nagar Haveli,Dadra and Nagar Haveli and Daman and Diu,20.27386,72.99673,UT Town,Nature & Culture,
+IN-129,Delhi,New Delhi,Delhi,28.62137,77.2148,National Capital,History & Food,New Delhi
+IN-130,Srinagar,Srīnagar District,Jammu and Kashmir,34.08565,74.80555,Summer UT Capital,Lakes & Gardens,Kashmir
+IN-131,Pahalgam,Anantnag,Jammu and Kashmir,33.73068,75.15418,Valley Town,Nature & Adventure,
+IN-132,Jammu,Jammu district,Jammu and Kashmir,32.73528,74.86167,Winter UT Capital,Religious & History,
+IN-133,Katra,Reasi,Jammu and Kashmir,32.99167,74.93195,Pilgrimage Town,Religious & Trekking,Vaishno Devi
+IN-134,Leh,Leh Ladakh,Ladakh,34.16504,77.58402,UT Capital,Adventure & Culture,Ladakh
+IN-135,Kargil,Kargil,Ladakh,34.55765,76.12622,Mountain Town,History & Nature,
+IN-136,Kavaratti,Lakshadweep District,Lakshadweep,10.56688,72.64203,UT Capital,Beaches & Lagoons,Lakshadweep
+IN-137,Puducherry,Pondicherry,Puducherry,11.93381,79.82979,UT Capital,Beaches & Heritage,Pondicherry;Auroville
+IN-138,Karaikal,Karaikal,Puducherry,10.91667,79.83333,Coastal UT Town,Beaches & Culture,
+IN-139,Sivasagar,Sibsāgar District,Assam,26.98427,94.63784,Historic Town,History & Culture,Sibsagar
+IN-140,Nalanda,Nalanda,Bihar,25.20084,85.52389,Historic Site,History & Culture,Bihar Sharif
+IN-141,Lonavala,Pune,Maharashtra,18.75275,73.40575,Hill Station,Nature & Adventure,Lonavla
+IN-142,Cherrapunji,East Khasi Hills,Meghalaya,25.27773,91.72924,Hill Town,Nature & Waterfalls,Sohra
+IN-143,Prayagraj,Prayagraj,Uttar Pradesh,25.44478,81.84322,Pilgrimage City,Religious & History,Allahabad
+IN-144,Gulmarg,Bāramūla District,Jammu and Kashmir,34.05363,74.38188,Alpine Hill Station,Adventure & Nature,
+IN-145,Tawang,Tawang,Arunachal Pradesh,27.59492,91.87172,Mountain Town,Culture & Nature,
+IN-146,Wayanad,Wayanad,Kerala,11.61028,76.08281,Hill District,Nature & Adventure,Kalpetta
+IN-147,Champhai,Champhai,Mizoram,23.63173,93.34932,Border Hill Town,Nature & Culture,
+IN-148,Spiti,Lahaul and Spiti,Himachal Pradesh,32.22556,78.07139,High-Altitude Valley,Adventure & Culture,Kaza;Spiti Valley

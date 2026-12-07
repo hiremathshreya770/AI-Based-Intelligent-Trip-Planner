@@ -1,0 +1,42 @@
+<!-- Shared Cab Booking Provider Modal (External Redirect Only — No Fake Bookings/Prices) -->
+<div id="cab-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cab-modal-title" hidden>
+    <div class="modal-card">
+        <div class="modal-header">
+            <div>
+                <span class="section-tag">External Ride Booking</span>
+                <h2 id="cab-modal-title">Book a Cab via Official Provider</h2>
+            </div>
+            <button type="button" id="cab-modal-close" class="modal-close-btn" aria-label="Close cab booking modal">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="cab-route-summary">
+                <div class="form-group">
+                    <label for="cab-pickup-display">Pickup Point</label>
+                    <input type="text" id="cab-pickup-display" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="cab-dropoff-select">Drop-off Destination / Attraction</label>
+                    <select id="cab-dropoff-select"></select>
+                    <input type="text" id="cab-dropoff-custom" hidden readonly>
+                </div>
+            </div>
+
+            <div class="alert alert-info cab-disclosure" role="status">
+                <strong>External Provider Notice:</strong> Clicking Uber or Ola opens their official external booking platform in a new tab with your pickup and drop-off pre-filled. Live cab availability, real-time fares, and booking confirmation must be completed directly on the provider website or app — no booking has been placed here.
+            </div>
+
+            <div class="cab-provider-actions">
+                <a id="cab-uber-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-cab-uber">
+                    Book with Uber &rarr;
+                </a>
+                <a id="cab-ola-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-cab-ola">
+                    Book with Ola Cabs &rarr;
+                </a>
+                <a id="cab-gmap-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+                    Open Directions in Google Maps
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

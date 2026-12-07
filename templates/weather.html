@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast - AI-Based Intelligent Trip Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% include '_navbar.html' %}
+
+    <main class="weather-section">
+        <div class="container">
+            <!-- Page Header -->
+            <div class="rec-page-header">
+                <div>
+                    <span class="section-tag">Live Open-Meteo Forecast (Up to 16 Days)</span>
+                    <h1>
+                        Weather Forecast:
+                        {{ trip.origin ~ ' → ' if trip.origin else '' }}{{ weather_result.place.place_name if weather_result.place else trip.destination }}
+                    </h1>
+                    <p class="rec-subtitle">
+                        Real daily forecasts from the Open-Meteo API for <strong>{{ user_name }}</strong>
+                        ({{ trip.start_date }} to {{ trip.end_date }}). Never fabricated beyond available forecast days.
+                    </p>
+                </div>
+                <div class="rec-header-actions">
+                    {% if has_active_trip %}
+                        <a href="{{ url_for('map_route') }}" class="btn btn-outline">Travel Route</a>
+                        <a href="{{ url_for('itinerary') }}" class="btn btn-outline">View Itinerary</a>
+                    {% else %}
+                        <a href="{{ url_for('create_trip') }}" class="btn btn-primary">Create Full Trip</a>
+                    {% endif %}
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Dashboard</a>
+                </div>
+            </div>
+
+            {% if weather_error %}
+                <div class="alert alert-error" role="alert">{{ weather_error }}</div>
+            {% endif %}
+
+            <!-- Interactive Trip & Places Weather Selector -->
+            <section class="weather-lookup-card" aria-label="Check weather for trip details and places">
+                <form method="POST" action="{{ url_for('weather') }}" class="weather-lookup-form" data-loading-message="Fetching Open-Meteo weather forecast...">
+                    <div class="weather-lookup-grid">
+                        <div class="form-group">
+                            <label for="wx-origin">Origin (From)</label>
+                            <input
+                                type="text"
+                                id="wx-origin"
+                                name="origin"
+                                list="india-places-list"
+                                value="{{ trip.origin }}"
+                                placeholder="e.g., Bengaluru"
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label for="wx-destination">Destination (To)</label>
+                            <input
+                                type="text"
+                                id="wx-destination"
+                                name="destination"
+                                list="india-places-list"
+                                value="{{ trip.destination }}"
+                                placeholder="e.g., Manali, Goa, Mysuru"
+                                required
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label for="wx-start-date">Start Date</label>
+                            <input
+                                type="date"
+                                id="wx-start-date"
+                                name="start_date"
+                                value="{{ trip.start_date }}"
+                                required
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label for="wx-end-date">End Date</label>
+                            <input
+                                type="date"
+                                id="wx-end-date"
+                                name="end_date"
+                                value="{{ trip.end_date }}"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="weather-lookup-bottom">
+                        <div class="form-group weather-extra-group">
+                            <label for="wx-extra-places">Additional Selected Places to Visit (optional, comma-separated)</label>
+                            <input
+                                type="text"
+                                id="wx-extra-places"
+                                name="extra_places"
+                                value="{{ extra_places_text }}"
+                                placeholder="e.g., Solang Valley, Rohtang Pass, Nandi Hills"
+                            >
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Weather Forecast</button>
+                    </div>
+
+                    <datalist id="india-places-list">
+                        {% for p in india_places %}
+                            <option value="{{ p.display_name }}">{{ p.place_type }} &middot; {{ p.tourism_category }}</option>
+                        {% endfor %}
+                    </datalist>
+                </form>
+            </section>
+
+            <!-- Destination Coordinate & Trip Strip -->
+            {% if weather_result.place %}
+                {% set p = weather_result.place %}
+                <section class="trip-summary-bar" aria-label="Destination coordinates summary">
+                    <div class="summary-chip">
+                        <span class="chip-label">Route</span>
+                        <span class="chip-value">{{ trip.origin ~ ' → ' if trip.origin else '' }}{{ p.place_name }}</span>
+                    </div>
+                    <div class="summary-chip">
+                        <span class="chip-label">Location</span>
+                        <span class="chip-value">{{ p.display_name }}</span>
+                    </div>
+                    <div class="summary-chip">
+                        <span class="chip-label">Coordinates</span>
+                        <span class="chip-value">
+                            {% if p.latitude is not none and p.longitude is not none %}
+                                {{ p.latitude }}, {{ p.longitude }}
+                            {% else %}
+                                Unavailable
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="summary-chip">
+                        <span class="chip-label">Travel Dates</span>
+                        <span class="chip-value">{{ trip.start_date }} to {{ trip.end_date }}</span>
+                    </div>
+                    <div class="summary-chip">
+                        <span class="chip-label">Weather Source</span>
+                        <span class="chip-value">Open-Meteo Forecast API</span>
+                    </div>
+                </section>
+            {% endif %}
+
+            <!-- Overall Weather Suitability & Severe Warnings -->
+            {% if weather_result.available and weather_result.suggestions %}
+                {% set s = weather_result.suggestions %}
+                {% if s.safety_warning %}
+                    <div class="alert alert-error" role="alert">
+                        <strong>&#9888; Severe Weather Warning:</strong> {{ s.safety_warning }}
+                    </div>
+                {% endif %}
+                <div class="alert {% if s.weather_category in ['storm', 'rainy', 'very_hot'] %}alert-warn{% else %}alert-success{% endif %}" role="status">
+                    <strong>Travel Suitability:</strong> {{ s.suitability_message }}
+                </div>
+            {% elif weather_result.forecast_message or weather_result.error_message %}
+                <div class="alert alert-warn" role="status">
+                    <strong>Forecast Status:</strong>
+                    {{ weather_result.forecast_message or weather_result.error_message }}
+                </div>
+            {% endif %}
+
+            <!-- SECTION 1: DESTINATION DAILY WEATHER FORECAST CARDS -->
+            {% set dest_place_name = (weather_result.place.place_name if weather_result.place else trip.destination) %}
+            {% set dest_input_head = trip.destination.split(',')[0].strip() if trip.destination else '' %}
+            {% if weather_result.place and dest_input_head and dest_input_head.lower() not in dest_place_name.strip().lower() %}
+                {% set dest_heading = dest_input_head ~ ' (' ~ dest_place_name ~ ')' %}
+            {% else %}
+                {% set dest_heading = dest_place_name %}
+            {% endif %}
+            <section class="weather-check-card" aria-label="Destination daily weather forecast cards">
+                <div class="forecast-section-header">
+                    <div>
+                        <h2>{{ dest_heading | upper }} WEATHER FORECAST</h2>
+                        <p class="meta-muted">
+                            Daily forecast cards retrieved from Open-Meteo using latitude &amp; longitude for {{ dest_heading }}.
+                        </p>
+                    </div>
+                    <span class="panel-badge">Open-Meteo API</span>
+                </div>
+
+                {% if weather_result.daily_weather %}
+                    <div class="weather-cards-grid">
+                        {% for day in weather_result.daily_weather %}
+                            <article class="forecast-day-card weather-card-{{ day.icon_key or ('sunny' if day.available else 'unavailable') }}">
+                                <div class="forecast-card-head">
+                                    <div>
+                                        <span class="forecast-day-tag">Day {{ day.day_number }}</span>
+                                        <h3>{{ day.short_date or day.date }}</h3>
+                                        <p class="forecast-location-label">{{ day.location or dest_heading }} &middot; {{ day.display_date or day.date }}</p>
+                                    </div>
+                                    <span class="weather-emoji-badge" aria-hidden="true">{{ day.weather_icon or '☀️' }}</span>
+                                </div>
+
+                                {% if day.available %}
+                                    <div class="forecast-temp-hero">
+                                        <span class="temp-max-badge">{{ day.temperature_max }}°C</span>
+                                        <span class="temp-min-badge">/ Min {{ day.temperature_min }}°C</span>
+                                    </div>
+
+                                    <ul class="forecast-kv-list">
+                                        <li>
+                                            <span>Location</span>
+                                            <strong>{{ day.location or dest_heading }}</strong>
+                                        </li>
+                                        <li>
+                                            <span>Forecast date</span>
+                                            <strong>{{ day.display_date or day.date }}</strong>
+                                        </li>
+                                        <li>
+                                            <span>Weather</span>
+                                            <strong>{{ day.weather_condition }} ({{ day.description }})</strong>
+                                        </li>
+                                        <li>
+                                            <span>Maximum temperature</span>
+                                            <strong>{{ day.temperature_max }}°C</strong>
+                                        </li>
+                                        <li>
+                                            <span>Minimum temperature</span>
+                                            <strong>{{ day.temperature_min }}°C</strong>
+                                        </li>
+                                        <li>
+                                            <span>Feels-like temperature</span>
+                                            <strong>{{ day.feels_like_display if day.feels_like_display else 'Not reported' }}</strong>
+                                        </li>
+                                        <li>
+                                            <span>Rain probability</span>
+                                            <strong>
+                                                {% if day.precipitation_probability is not none %}{{ day.precipitation_probability }}%{% else %}N/A{% endif %}
+                                            </strong>
+                                        </li>
+                                        <li>
+                                            <span>Rainfall amount</span>
+                                            <strong>{{ day.precipitation if day.precipitation is not none else 0 }} mm</strong>
+                                        </li>
+                                        <li>
+                                            <span>Wind speed</span>
+                                            <strong>
+                                                {% if day.wind_speed is not none %}{{ day.wind_speed }} km/h{% else %}N/A{% endif %}
+                                            </strong>
+                                        </li>
+                                        <li>
+                                            <span>Sunrise / Sunset</span>
+                                            <strong>{{ day.sunrise or 'N/A' }} / {{ day.sunset or 'N/A' }}</strong>
+                                        </li>
+                                    </ul>
+
+                                    <p class="forecast-advice-pill">{{ day.activity_advice }}</p>
+                                {% else %}
+                                    <div class="forecast-unavailable-box" role="status">
+                                        <strong>Forecast Not Available Yet</strong>
+                                        <p>{{ day.status_message }}</p>
+                                    </div>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="weather-unavailable-card" role="status">
+                        <h2>Weather Information Unavailable</h2>
+                        <p>{{ weather_result.error_message or 'Please select valid travel dates to view daily forecast cards.' }}</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <!-- SECTION 2: SELECTED & ITINERARY PLACES WEATHER FORECAST CARDS -->
+            {% if weather_result.selected_places_weather %}
+                <section class="weather-check-card" aria-label="Selected and itinerary places weather forecast">
+                    <div class="forecast-section-header">
+                        <div>
+                            <h2>ITINERARY &amp; SELECTED PLACES WEATHER</h2>
+                            <p class="meta-muted">
+                                Actual Open-Meteo forecasts for places included in your {{ trip.destination }} itinerary or custom selection.
+                            </p>
+                        </div>
+                        <span class="panel-badge">{{ weather_result.selected_places_weather | length }} {{ 'place' if weather_result.selected_places_weather | length == 1 else 'places' }}</span>
+                    </div>
+
+                    {% for place_wx in weather_result.selected_places_weather %}
+                        <div class="place-forecast-section">
+                            <div class="place-forecast-title-row">
+                                <div>
+                                    <h3>{{ place_wx.place_name | upper }} WEATHER FORECAST</h3>
+                                    <p class="meta-muted">
+                                        {{ place_wx.category }}
+                                        {% if place_wx.latitude is not none and place_wx.longitude is not none %}
+                                            &middot; Coordinates: {{ place_wx.latitude }}, {{ place_wx.longitude }}
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <span class="rec-category">{{ place_wx.role }}</span>
+                            </div>
+
+                            {% if place_wx.days %}
+                                <div class="weather-cards-grid weather-cards-compact">
+                                    {% for day in place_wx.days %}
+                                        <article class="forecast-day-card weather-card-{{ day.icon_key or ('sunny' if day.available else 'unavailable') }}">
+                                            <div class="forecast-card-head">
+                                                <div>
+                                                    <span class="forecast-day-tag">Day {{ day.day_number }}</span>
+                                                    <h4>{{ day.short_date or day.date }}</h4>
+                                                    <p class="forecast-location-label">{{ place_wx.place_name }}</p>
+                                                </div>
+                                                <span class="weather-emoji-badge" aria-hidden="true">{{ day.weather_icon or '☀️' }}</span>
+                                            </div>
+
+                                            {% if day.available %}
+                                                <ul class="forecast-kv-list">
+                                                    <li><span>Weather</span><strong>{{ day.weather_condition }} ({{ day.description }})</strong></li>
+                                                    <li><span>Max / Min Temp</span><strong>{{ day.temperature_max }}°C / {{ day.temperature_min }}°C</strong></li>
+                                                    <li><span>Feels-like</span><strong>{{ day.feels_like_display if day.feels_like_display else 'Not reported' }}</strong></li>
+                                                    <li><span>Rain Prob / Rain</span><strong>{% if day.precipitation_probability is not none %}{{ day.precipitation_probability }}%{% else %}N/A{% endif %} &middot; {{ day.precipitation if day.precipitation is not none else 0 }} mm</strong></li>
+                                                    <li><span>Wind Speed</span><strong>{% if day.wind_speed is not none %}{{ day.wind_speed }} km/h{% else %}N/A{% endif %}</strong></li>
+                                                    <li><span>Sunrise / Sunset</span><strong>{{ day.sunrise or 'N/A' }} / {{ day.sunset or 'N/A' }}</strong></li>
+                                                </ul>
+                                            {% else %}
+                                                <div class="forecast-unavailable-box" role="status">
+                                                    <p>{{ day.status_message }}</p>
+                                                </div>
+                                            {% endif %}
+                                        </article>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="meta-muted">{{ place_wx.forecast_message or 'Forecast unavailable for this place.' }}</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+
+            <!-- SECTION 3: ORIGIN & TRAVEL ROUTE DEPARTURE WEATHER -->
+            {% if weather_result.origin_weather or weather_result.route_stops_weather %}
+                <section class="weather-check-card" aria-label="Origin and travel route weather">
+                    <h2>ORIGIN &amp; TRAVEL ROUTE WEATHER (DEPARTURE: {{ trip.start_date }})</h2>
+
+                    {% if weather_result.route_stops_weather %}
+                        <div class="weather-table-wrapper">
+                            <table class="weather-forecast-table">
+                                <thead>
+                                    <tr>
+                                        <th>Checkpoint</th>
+                                        <th>Location</th>
+                                        <th>Forecast Date</th>
+                                        <th>Weather</th>
+                                        <th>Min / Max Temp</th>
+                                        <th>Feels-Like</th>
+                                        <th>Rain Prob / Rainfall</th>
+                                        <th>Wind</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for stop in weather_result.route_stops_weather %}
+                                        <tr>
+                                            <td>
+                                                <span class="{% if stop.role == 'Suggested stop' %}stop-type-badge{% else %}rec-category{% endif %}">
+                                                    {{ stop.role }}
+                                                </span>
+                                            </td>
+                                            <td><strong>{{ stop.display_name }}</strong></td>
+                                            <td>{{ stop.display_date or stop.date }}</td>
+                                            {% if stop.available %}
+                                                <td>{{ stop.weather_icon or '☀️' }} {{ stop.weather_condition }} ({{ stop.description }})</td>
+                                                <td>{{ stop.temperature_min }}°C / {{ stop.temperature_max }}°C</td>
+                                                <td>{{ stop.feels_like_display if stop.feels_like_display else 'N/A' }}</td>
+                                                <td>{% if stop.precipitation_probability is not none %}{{ stop.precipitation_probability }}%{% else %}N/A{% endif %} &middot; {{ stop.precipitation if stop.precipitation is not none else 0 }} mm</td>
+                                                <td>{% if stop.wind_speed is not none %}{{ stop.wind_speed }} km/h{% else %}N/A{% endif %}</td>
+                                            {% else %}
+                                                <td colspan="5">
+                                                    <span class="meta-muted">{{ stop.status_message or 'Forecast unavailable' }}</span>
+                                                </td>
+                                            {% endif %}
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </section>
+            {% endif %}
+
+            <!-- Current Reference Conditions (Explicitly labelled Today's reference only when out-of-range) -->
+            {% if not weather_result.available and weather_result.current_observation %}
+                {% set curr = weather_result.current_observation %}
+                <div class="alert alert-info" role="status">
+                    <strong>Current Reference Conditions Today ({{ curr.observed_at }}):</strong>
+                    {{ curr.weather_icon or '' }} {{ curr.temperature }}°C (feels like {{ curr.feels_like }}°C), {{ curr.description }},
+                    Humidity {{ curr.humidity }}%, Wind {{ curr.wind_speed }} km/h.
+                    <em>(Shown for today's reference only; not a forecast for {{ trip.start_date }}.)</em>
+                </div>
+            {% endif %}
+
+            <!-- SECTION 4: WEATHER-AWARE ACTIVITY GUIDANCE & RECOMMENDATIONS -->
+            {% if weather_result.suggestions %}
+                {% set s = weather_result.suggestions %}
+
+                {% if s.recommended_checks %}
+                    <section class="weather-check-card" aria-label="Recommended places weather check">
+                        <h2>Weather-Aware Attraction Suitability</h2>
+                        <div class="weather-rec-list">
+                            {% for item in s.recommended_checks %}
+                                <div class="weather-rec-item">
+                                    <div>
+                                        <strong>{{ item.name }}</strong>
+                                        <span class="weather-rec-cat">({{ item.category }})</span>
+                                        <p class="weather-rec-msg">{{ item.message }}</p>
+                                    </div>
+                                    <span class="weather-status-pill {% if item.suitable %}pill-suitable{% else %}pill-avoid{% endif %}">
+                                        {% if item.suitable %}Suitable{% else %}Caution{% endif %}
+                                    </span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
+
+                <section class="weather-suggestions-block" aria-label="Weather-based activity guidance">
+                    <h2>Weather-Aware Itinerary Recommendations</h2>
+                    <div class="weather-suggestions-grid">
+                        <article class="suggestion-card suggestion-suitable">
+                            <h3>Suitable Activities</h3>
+                            <ul>
+                                {% for activity in s.suitable_activities %}
+                                    <li>{{ activity }}</li>
+                                {% endfor %}
+                            </ul>
+                        </article>
+
+                        <article class="suggestion-card suggestion-avoid">
+                            <h3>Activities to Avoid / Time Carefully</h3>
+                            {% if s.avoid_activities %}
+                                <ul>
+                                    {% for activity in s.avoid_activities %}
+                                        <li>{{ activity }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="suggestion-empty">No major outdoor restrictions under expected clear conditions.</p>
+                            {% endif %}
+                        </article>
+
+                        <article class="suggestion-card suggestion-alt">
+                            <h3>Indoor &amp; Safer Alternatives</h3>
+                            <ul>
+                                {% for activity in s.alternative_activities %}
+                                    <li>{{ activity }}</li>
+                                {% endfor %}
+                            </ul>
+                        </article>
+                    </div>
+                </section>
+            {% endif %}
+
+            <!-- Next Step CTA -->
+            <div class="rec-footer-cta">
+                <a href="{{ url_for('recommendations') }}" class="btn btn-primary" data-loading-message="Preparing weather-aware recommendations...">
+                    Continue to Recommendations
+                </a>
+                <a href="{{ url_for('itinerary') }}" class="btn btn-outline" data-loading-message="Loading itinerary...">
+                    View Weather-Aware Itinerary
+                </a>
+                <a href="{{ url_for('map_route') }}" class="btn btn-outline">Back to Travel Route</a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-container">
+            <p class="footer-brand">AI-Based Intelligent Trip Planner &copy; 2026</p>
+            <div class="footer-links">
+                <a href="{{ url_for('home') }}#home">Home</a>
+                <a href="{{ url_for('home') }}#features">Features</a>
+                <a href="{{ url_for('home') }}#about">About</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

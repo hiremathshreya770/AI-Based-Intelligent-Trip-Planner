@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Trip Plan - AI-Based Intelligent Trip Planner</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% include '_navbar.html' %}
+
+    {% set b = itinerary.budget_summary %}
+    {% set r = itinerary.route_result %}
+    {% set dg = itinerary.destination_guide or {} %}
+
+    <main class="itinerary-section">
+        <div class="container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Page Header -->
+            <div class="rec-page-header">
+                <div>
+                    <span class="section-tag">Personalized Travel Plan (Option {{ itinerary.variant + 1 }})</span>
+                    <h1>{{ itinerary.origin ~ ' → ' if itinerary.origin else '' }}{{ itinerary.destination }}</h1>
+                    <p class="rec-subtitle">
+                        Tailored for <strong>{{ user_name }}</strong> &middot; {{ trip.start_date }} to {{ trip.end_date }}
+                        ({{ itinerary.days }} {{ 'day' if itinerary.days == 1 else 'days' }}) &middot; {{ itinerary.travellers }} {{ 'traveller' if itinerary.travellers == 1 else 'travellers' }} &middot; Mode: <strong>{{ b.transport_type }}</strong>
+                    </p>
+                </div>
+                <div class="rec-header-actions">
+                    <form method="POST" action="{{ url_for('save_current_trip') }}" class="inline-form" data-loading-message="Saving trip...">
+                        <button type="submit" class="btn btn-success">
+                            {% if active_saved_trip_id %}Save Updated Trip{% else %}Save Trip{% endif %}
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('regenerate_itinerary') }}" class="inline-form" data-loading-message="Generating alternative itinerary...">
+                        <button type="submit" class="btn btn-primary">Regenerate</button>
+                    </form>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Dashboard</a>
+                </div>
+            </div>
+
+            {% if dg.is_state_input and dg.state_prompt %}
+                <div class="alert alert-info state-prompt-banner" role="status">
+                    <div>
+                        <strong>State Selected ({{ dg.state }}):</strong> {{ dg.state_prompt }}
+                        {% if dg.state_city_choices %}
+                            <div class="state-city-pills">
+                                <span>Switch to a specific city:</span>
+                                {% for city_opt in dg.state_city_choices %}
+                                    <a href="{{ url_for('create_trip', destination=city_opt ~ ', ' ~ dg.state, origin=itinerary.origin or trip.origin or '') }}" class="city-switch-pill">{{ city_opt }}</a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Organized Tab Navigation Bar -->
+            <nav id="results-tabs" class="results-tabs" role="tablist" aria-label="Trip result sections">
+                <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-overview">1. Trip Overview</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-route">2. Route &amp; Directions</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-weather">3. Weather Forecast</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-itinerary">4. Day-wise Itinerary</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-food-dishes">5. Famous Local Food</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-food-places">6. Famous Food Shops &amp; Restaurants</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-hotels">7. Recommended Hotels</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-budget">8. Budget Breakdown</button>
+            </nav>
+
+            <!-- TAB 1: TRIP OVERVIEW -->
+            <section id="tab-overview" class="tab-panel active" role="tabpanel">
+                {% if b.budget_status == 'Over Budget' %}
+                    <div class="alert alert-error" role="alert">
+                        <strong>&#9888; Over Budget Notice:</strong> Total estimated cost (₹{{ b.total_estimated_cost }}) exceeds your ₹{{ b.user_budget }} budget by ₹{{ b.over_budget_by }}.
+                    </div>
+                {% endif %}
+
+                <div class="alert {% if itinerary.weather_available %}alert-info{% else %}alert-warn{% endif %}" role="status">
+                    <strong>Weather Notice:</strong> {{ itinerary.weather_banner }}
+                </div>
+
+                {% for notice in itinerary.notices %}
+                    <div class="alert alert-info" role="status">{{ notice }}</div>
+                {% endfor %}
+
+                <div class="results-overview-card">
+                    <div class="forecast-section-header">
+                        <div>
+                            <h2>Complete Trip Overview</h2>
+                            <p class="meta-muted">Live route metrics, transportation expense calculation, and trip summary.</p>
+                        </div>
+                        <span class="budget-status-badge {% if b.budget_status == 'Within Budget' %}status-within{% else %}status-over{% endif %}">
+                            {{ b.budget_status }}
+                        </span>
+                    </div>
+
+                    <div class="results-kpi-grid">
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">FROM</span>
+                            <span class="results-kpi-value">{{ itinerary.origin or trip.origin or 'Not specified' }}</span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">TO</span>
+                            <span class="results-kpi-value">{{ itinerary.destination }}</span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">ROUTE</span>
+                            <span class="results-kpi-value">
+                                {% if itinerary.maps_available %}
+                                    {{ r.route_summary or (r.origin_name ~ ' → ' ~ r.destination_name) }}
+                                {% else %}
+                                    {{ r.error_message or 'Route information is currently unavailable.' }}
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">DISTANCE</span>
+                            <span class="results-kpi-value">
+                                {% if itinerary.route_distance_km is not none %}
+                                    {{ itinerary.route_distance_km }} km
+                                {% else %}
+                                    Unavailable
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">TRAVEL TIME</span>
+                            <span class="results-kpi-value">{{ itinerary.route_duration or 'Unavailable' }}</span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">TRANSPORT</span>
+                            <span class="results-kpi-value">{{ b.transport_type }}</span>
+                            <span class="results-kpi-sub">{{ b.transport_label_note }}</span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">TRANSPORTATION COST</span>
+                            <span class="results-kpi-value">₹{{ b.transport_cost }}</span>
+                            <span class="results-kpi-sub">{{ b.transport_formula_text }}</span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">ACCOMMODATION COST</span>
+                            <span class="results-kpi-value">₹{{ b.accommodation_cost }}</span>
+                            <span class="results-kpi-sub">~₹{{ b.accommodation_per_person }}/person ({{ b.rooms }} room{{ '' if b.rooms == 1 else 's' }})</span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">FOOD COST</span>
+                            <span class="results-kpi-value">₹{{ b.food_cost }}</span>
+                            <span class="results-kpi-sub">₹{{ b.food_per_person }}/person</span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">ACTIVITY COST</span>
+                            <span class="results-kpi-value">₹{{ b.activities_cost }}</span>
+                            <span class="results-kpi-sub">₹{{ b.activities_per_person }}/person</span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">TOTAL TRIP COST</span>
+                            <span class="results-kpi-value">₹{{ b.total_estimated_cost }}</span>
+                            <span class="results-kpi-sub">Per-person: ₹{{ b.total_per_person }} (incl. ₹{{ b.other_cost }} other)</span>
+                        </div>
+                        <div class="results-kpi-item">
+                            <span class="results-kpi-label">REMAINING BUDGET</span>
+                            <span class="results-kpi-value {% if b.remaining_budget < 0 %}amount-negative{% else %}amount-positive{% endif %}">
+                                {% if b.remaining_budget < 0 %}-₹{{ b.over_budget_by }}{% else %}₹{{ b.remaining_budget }}{% endif %}
+                            </span>
+                            <span class="results-kpi-sub">Budget entered: ₹{{ b.user_budget }}</span>
+                        </div>
+                    </div>
+
+                    <div class="results-quick-links">
+                        <button type="button" class="btn btn-primary btn-sm tab-jump-btn" data-jump-tab="tab-route">View Interactive Map &amp; Directions</button>
+                        <button
+                            type="button"
+                            class="btn btn-cab btn-sm open-cab-modal-btn"
+                            data-pickup="{{ r.origin_name or trip.origin or '' }}"
+                            data-dropoff="{{ r.destination_name or itinerary.destination }}"
+                            data-uber-url="{{ r.cab_booking.uber_url if r.cab_booking else '#' }}"
+                            data-ola-url="{{ r.cab_booking.ola_url if r.cab_booking else '#' }}"
+                            data-gmap-url="{{ r.cab_booking.google_maps_url if r.cab_booking else '#' }}"
+                        >
+                            Book a Cab
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm tab-jump-btn" data-jump-tab="tab-itinerary">View Day-wise Itinerary</button>
+                        <button type="button" class="btn btn-outline btn-sm tab-jump-btn" data-jump-tab="tab-food-dishes">Famous Local Food</button>
+                        <button type="button" class="btn btn-outline btn-sm tab-jump-btn" data-jump-tab="tab-food-places">Famous Food Shops &amp; Restaurants</button>
+                        <button type="button" class="btn btn-outline btn-sm tab-jump-btn" data-jump-tab="tab-hotels">Recommended Hotels</button>
+                        <button type="button" class="btn btn-outline btn-sm tab-jump-btn" data-jump-tab="tab-weather">Weather Cards</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: ROUTE AND DIRECTIONS -->
+            <section id="tab-route" class="tab-panel" role="tabpanel" hidden>
+                <!-- Professional Route Summary Card -->
+                <article class="route-feature-card">
+                    <div class="forecast-section-header">
+                        <div>
+                            <span class="section-tag">Corridor &amp; Navigation</span>
+                            <h2>{{ r.origin_name or trip.origin or 'Origin' }} &rarr; {{ r.destination_name or itinerary.destination }}</h2>
+                            <p class="meta-muted">Provider: {{ r.map_provider }}</p>
+                        </div>
+                        <span class="rec-category">{{ r.transport_label or b.transport_type }}</span>
+                    </div>
+
+                    {% if r.mode_note %}
+                        <div class="alert alert-info" role="status">{{ r.mode_note }}</div>
+                    {% endif %}
+
+                    {% if not r.route_available %}
+                        <div class="alert alert-warn" role="status">
+                            <strong>Route Notice:</strong> {{ r.error_message or 'Route information is currently unavailable.' }}
+                        </div>
+                    {% endif %}
+
+                    <div class="route-card-metrics">
+                        <div class="summary-chip">
+                            <span class="chip-label">Starting Location</span>
+                            <span class="chip-value">{{ r.origin }}</span>
+                        </div>
+                        <div class="summary-chip">
+                            <span class="chip-label">Destination</span>
+                            <span class="chip-value">{{ r.destination }}</span>
+                        </div>
+                        <div class="summary-chip">
+                            <span class="chip-label">Distance</span>
+                            <span class="chip-value">{{ (r.distance_km ~ ' km') if r.distance_km is not none else 'Unavailable' }}</span>
+                        </div>
+                        <div class="summary-chip">
+                            <span class="chip-label">Estimated Travel Time</span>
+                            <span class="chip-value">{{ r.duration or 'Unavailable' }}</span>
+                        </div>
+                        <div class="summary-chip">
+                            <span class="chip-label">Transport Mode</span>
+                            <span class="chip-value">{{ r.transport_label }} ({{ r.travel_mode }})</span>
+                        </div>
+                    </div>
+
+                    <div class="route-card-actions">
+                        {% if not r.road_directions_omitted and r.steps %}
+                            <button type="button" id="toggle-corridor-steps-btn" class="btn btn-primary btn-sm">
+                                Get Directions ({{ r.steps | length }} steps)
+                            </button>
+                        {% endif %}
+                        {% if r.external_map_url %}
+                            <a href="{{ r.external_map_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                                Open in Google Maps
+                            </a>
+                        {% endif %}
+                        <button
+                            type="button"
+                            class="btn btn-cab btn-sm open-cab-modal-btn"
+                            data-pickup="{{ r.origin_name or trip.origin or '' }}"
+                            data-dropoff="{{ r.destination_name or itinerary.destination }}"
+                            data-uber-url="{{ r.cab_booking.uber_url if r.cab_booking else '#' }}"
+                            data-ola-url="{{ r.cab_booking.ola_url if r.cab_booking else '#' }}"
+                            data-gmap-url="{{ r.cab_booking.google_maps_url if r.cab_booking else '#' }}"
+                        >
+                            Book a Cab
+                        </button>
+                        <button type="button" id="reset-map-corridor-btn" class="btn btn-outline btn-sm" hidden>
+                            Show Full Trip Corridor
+                        </button>
+                    </div>
+
+                    <!-- Interactive Leaflet Map (with SVG offline fallback) -->
+                    <div class="interactive-map-shell">
+                        <div id="interactive-route-map" class="leaflet-map-box" aria-label="Interactive travel route map"></div>
+                        {% if r.svg_points %}
+                            <div id="fallback-svg-map" class="route-svg-wrapper" hidden>
+                                <svg class="route-svg" viewBox="0 0 680 300" role="img" aria-label="Travel route preview">
+                                    {% if r.svg_polyline %}
+                                        <polyline fill="none" stroke="#0284c7" stroke-width="3.5" points="{{ r.svg_polyline }}" />
+                                    {% endif %}
+                                    {% for pt in r.svg_points %}
+                                        {% set fill_color = '#0f766e' if pt.role == 'origin' else ('#d97706' if pt.role == 'suggested_stop' else '#0284c7') %}
+                                        <circle cx="{{ pt.x }}" cy="{{ pt.y }}" r="13" fill="{{ fill_color }}" stroke="#ffffff" stroke-width="3"></circle>
+                                        <text x="{{ pt.x }}" y="{{ pt.y + 4 }}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">{{ pt.step }}</text>
+                                        <text x="{{ pt.x }}" y="{{ pt.y - 19 }}" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="600">{{ pt.name[:22] }}</text>
+                                    {% endfor %}
+                                </svg>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {% if r.suggested_stops %}
+                        <div class="corridor-stops-strip">
+                            <strong>Suggested Corridor Stops:</strong>
+                            {% for s in r.suggested_stops %}
+                                <span class="stop-type-badge">{{ s.display_name }} (~{{ s.approx_distance_from_origin_km }} km)</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Collapsible Step-by-Step Corridor Directions -->
+                    {% if not r.road_directions_omitted and r.steps %}
+                        <div id="corridor-steps-panel" class="directions-steps-panel" hidden>
+                            <div class="panel-header">
+                                <h3>Step-by-Step Directions: {{ r.origin_name }} &rarr; {{ r.destination_name }}</h3>
+                                <span class="panel-badge">{{ r.steps | length }} steps</span>
+                            </div>
+                            <ol class="directions-steps-list">
+                                {% for st in r.steps %}
+                                    <li>
+                                        <span class="step-idx">{{ st.step_number }}</span>
+                                        <span class="step-instr">{{ st.instruction }}</span>
+                                        <span class="step-dist">
+                                            {{ st.distance_text }}{% if st.duration_text %} &middot; {{ st.duration_text }}{% endif %}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        </div>
+                    {% endif %}
+                </article>
+
+                <!-- SECTION 2 REQUIREMENT: Consecutive Directions to Tourist Attractions -->
+                {% if r.attraction_legs %}
+                    <section class="attraction-legs-section" aria-label="Directions between tourist attractions">
+                        <div class="forecast-section-header">
+                            <div>
+                                <span class="section-tag">Sightseeing Navigation</span>
+                                <h2>Directions Between Tourist Attractions ({{ itinerary.destination }})</h2>
+                                <p class="meta-muted">Consecutive route distances, estimated travel times, step-by-step directions, Google Maps navigation, and cab links.</p>
+                            </div>
+                            <span class="panel-badge">{{ r.attraction_legs | length }} legs</span>
+                        </div>
+
+                        <div class="attraction-legs-grid">
+                            {% for leg in r.attraction_legs %}
+                                <article class="attraction-leg-card">
+                                    <div class="leg-card-header">
+                                        <div>
+                                            <span class="forecast-day-tag">Stop {{ leg.leg_number }}</span>
+                                            <h3>{{ leg.from_name }} &rarr; {{ leg.to_name }}</h3>
+                                            <p class="meta-muted">{{ leg.to_category }} &middot; Mode: {{ leg.transport_mode }}</p>
+                                        </div>
+                                        {% if leg.available %}
+                                            <span class="leg-metric-pill">{{ leg.distance_km }} km &middot; {{ leg.duration }}</span>
+                                        {% else %}
+                                            <span class="pill-avoid weather-status-pill">Unavailable</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="leg-kv-row">
+                                        <span><strong>Distance from previous:</strong> {{ (leg.distance_km ~ ' km') if leg.distance_km is not none else 'Unavailable' }}</span>
+                                        <span><strong>Estimated travel time:</strong> {{ leg.duration or 'Unavailable' }}</span>
+                                        <span><strong>Transport mode:</strong> {{ leg.transport_mode }}</span>
+                                    </div>
+
+                                    <div class="leg-actions-row">
+                                        <button
+                                            type="button"
+                                            class="btn btn-primary btn-sm focus-leg-btn"
+                                            data-leg-index="{{ loop.index0 }}"
+                                        >
+                                            Get Directions
+                                        </button>
+                                        <a href="{{ leg.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                                            Open in Google Maps
+                                        </a>
+                                        <button
+                                            type="button"
+                                            class="btn btn-cab btn-sm open-cab-modal-btn"
+                                            data-pickup="{{ leg.from_name }}"
+                                            data-dropoff="{{ leg.to_name }}"
+                                            data-uber-url="{{ leg.cab_links.uber_url }}"
+                                            data-ola-url="{{ leg.cab_links.ola_url }}"
+                                            data-gmap-url="{{ leg.cab_links.google_maps_url }}"
+                                        >
+                                            Book a Cab
+                                        </button>
+                                    </div>
+
+                                    <div id="leg-steps-{{ loop.index0 }}" class="leg-steps-drawer" hidden>
+                                        {% if leg.steps %}
+                                            <ol class="directions-steps-list">
+                                                {% for st in leg.steps %}
+                                                    <li>
+                                                        <span class="step-idx">{{ st.step_number }}</span>
+                                                        <span class="step-instr">{{ st.instruction }}</span>
+                                                        <span class="step-dist">{{ st.distance_text }}</span>
+                                                    </li>
+                                                {% endfor %}
+                                            </ol>
+                                        {% else %}
+                                            <p class="meta-muted">{{ leg.error_message or 'Use Open in Google Maps for live turn-by-turn navigation for this segment.' }}</p>
+                                        {% endif %}
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
+            </section>
+
+            <!-- TAB 3: WEATHER FORECAST -->
+            <section id="tab-weather" class="tab-panel" role="tabpanel" hidden>
+                <div class="forecast-section-header">
+                    <div>
+                        <span class="section-tag">Open-Meteo Live &amp; 16-Day Forecast</span>
+                        <h2>{{ itinerary.destination | upper }} WEATHER FORECAST</h2>
+                        <p class="meta-muted">Actual available forecast data without fake future temperatures.</p>
+                    </div>
+                    <a href="{{ url_for('weather') }}" class="btn btn-primary btn-sm">Open Full Weather Explorer</a>
+                </div>
+
+                {% if itinerary.daily_weather %}
+                    <div class="weather-cards-grid">
+                        {% for day in itinerary.daily_weather %}
+                            <article class="forecast-day-card weather-card-{{ day.icon_key or ('sunny' if day.available else 'unavailable') }}">
+                                <div class="forecast-card-head">
+                                    <div>
+                                        <span class="forecast-day-tag">Day {{ day.day_number }}</span>
+                                        <h3>{{ day.short_date or day.date }}</h3>
+                                        <p class="forecast-location-label">{{ day.display_date or day.date }}</p>
+                                    </div>
+                                    <span class="weather-emoji-badge" aria-hidden="true">{{ day.weather_icon or '☀️' }}</span>
+                                </div>
+                                {% if day.available %}
+                                    <ul class="forecast-kv-list">
+                                        <li><span>Condition</span><strong>{{ day.weather_condition }} ({{ day.description }})</strong></li>
+                                        <li><span>Min / Max Temp</span><strong>{{ day.temperature_min }}°C / {{ day.temperature_max }}°C</strong></li>
+                                        <li><span>Feels-like</span><strong>{{ day.feels_like_display or 'N/A' }}</strong></li>
+                                        <li><span>Rain Probability</span><strong>{{ (day.precipitation_probability ~ '%') if day.precipitation_probability is not none else 'N/A' }}</strong></li>
+                                        <li><span>Rainfall / Wind</span><strong>{{ day.precipitation if day.precipitation is not none else 0 }} mm &middot; {{ day.wind_speed or 'N/A' }} km/h</strong></li>
+                                    </ul>
+                                    <p class="forecast-advice-pill">{{ day.activity_advice }}</p>
+                                {% else %}
+                                    <div class="forecast-unavailable-box">
+                                        <p>{{ day.status_message }}</p>
+                                    </div>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
+
+            <!-- TAB 4: DAY-WISE ITINERARY -->
+            <section id="tab-itinerary" class="tab-panel" role="tabpanel" hidden>
+                <div class="forecast-section-header">
+                    <div>
+                        <span class="section-tag">Daily Schedule</span>
+                        <h2>Day-Wise Personalized Itinerary</h2>
+                    </div>
+                </div>
+
+                <div class="days-list">
+                    {% for day in itinerary.daily_plan %}
+                        <article class="day-card">
+                            <div class="day-card-header">
+                                <div>
+                                    <h3>Day {{ day.day_number }}</h3>
+                                    {% if day.date_label %}
+                                        <span class="day-date">{{ day.date_label }}</span>
+                                    {% endif %}
+                                </div>
+                                {% if day.day_weather %}
+                                    <span class="day-weather-badge">
+                                        {% if day.day_weather.available %}
+                                            {{ day.day_weather.weather_icon or '☀️' }} {{ day.day_weather.weather_condition }} ({{ day.day_weather.temperature_min }}–{{ day.day_weather.temperature_max }}°C)
+                                        {% else %}
+                                            📅 Forecast unavailable
+                                        {% endif %}
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="slots-list">
+                                {% for slot in day.slots %}
+                                    <div class="slot-card {% if slot.weather_adjusted %}slot-adjusted{% endif %}">
+                                        <div class="slot-header">
+                                            <span class="slot-time-badge slot-{{ slot.time_of_day | lower }}">
+                                                {{ slot.time_of_day }}
+                                            </span>
+                                            <span class="rec-category">{{ slot.category }}</span>
+                                        </div>
+                                        <h4>{{ slot.title }}</h4>
+                                        <p class="slot-desc">{{ slot.description }}</p>
+
+                                        {% if slot.weather_adjusted %}
+                                            <div class="weather-adjust-box">
+                                                <strong>&#9888; Weather-based adjustment</strong>
+                                                <p>{{ slot.adjustment_note }}</p>
+                                                <p class="original-note">Original outdoor activity: {{ slot.original_activity }}</p>
+                                            </div>
+                                        {% endif %}
+
+                                        <div class="slot-meta-grid">
+                                            <span><strong>Estimated Cost:</strong> {% if slot.estimated_cost > 0 %}₹{{ slot.estimated_cost }} (demo){% else %}Included / Check venue{% endif %}</span>
+                                            <span><strong>Travel Time:</strong> {{ slot.travel_time }}</span>
+                                            <span><strong>Weather:</strong> {{ slot.weather_status }}</span>
+                                            {% if slot.location %}
+                                                <span><strong>Location:</strong> {{ slot.location }}</span>
+                                            {% endif %}
+                                        </div>
+                                        {% if slot.google_maps_url or slot.directions_url %}
+                                            <div class="slot-link-row">
+                                                {% if slot.google_maps_url %}
+                                                    <a href="{{ slot.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="panel-link">View on Google Maps</a>
+                                                {% endif %}
+                                                {% if slot.directions_url %}
+                                                    <a href="{{ slot.directions_url }}" target="_blank" rel="noopener noreferrer" class="panel-link">Get Directions</a>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            {% if day.local_dish_tip %}
+                                <div class="nearby-dining-tip">
+                                    <div>
+                                        <span class="chip-label">Local Food to Try Today ({{ day.local_dish_tip.diet_type }})</span>
+                                        <strong>{{ day.local_dish_tip.name }}</strong>
+                                        <span class="meta-muted">&mdash; {{ day.local_dish_tip.short_description }}</span>
+                                    </div>
+                                    <button type="button" class="btn btn-outline btn-sm tab-jump-btn" data-jump-tab="tab-food">All Local Dishes</button>
+                                </div>
+                            {% endif %}
+
+                            {% set meals = day.meal_recommendations or {} %}
+                            {% if meals.breakfast or meals.lunch or meals.dinner %}
+                                <div class="day-meals-strip">
+                                    {% for meal_key, meal_label in [('breakfast', 'Breakfast'), ('lunch', 'Lunch'), ('dinner', 'Dinner')] %}
+                                        {% set m_item = meals.get(meal_key) %}
+                                        {% if m_item %}
+                                            <div class="day-meal-pill">
+                                                <span class="chip-label">Nearby {{ meal_label }}</span>
+                                                <strong>{{ m_item.name }}</strong>
+                                                <span class="meta-muted">
+                                                    {{ m_item.cuisine }}
+                                                    {% if m_item.approx_km_away is not none %} &middot; ~{{ m_item.approx_km_away }} km away{% endif %}
+                                                </span>
+                                                {% if m_item.google_maps_url %}
+                                                    <a href="{{ m_item.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="panel-link">Map</a>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            {% elif day.nearby_dining %}
+                                <div class="nearby-dining-tip">
+                                    <div>
+                                        <span class="chip-label">Nearby Lunch / Food Pairing</span>
+                                        <strong>{{ day.nearby_dining.name }}</strong>
+                                        <span class="meta-muted">
+                                            &middot; {{ day.nearby_dining.cuisine }}
+                                            {% if day.nearby_dining.approx_km_away is not none %} &middot; ~{{ day.nearby_dining.approx_km_away }} km from day attractions{% endif %}
+                                            ({{ day.nearby_dining.location }})
+                                        </span>
+                                    </div>
+                                    {% if day.nearby_dining.google_maps_url %}
+                                        <a href="{{ day.nearby_dining.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Map Location</a>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- TAB 5: FAMOUS LOCAL FOOD -->
+            <section id="tab-food-dishes" class="tab-panel" role="tabpanel" hidden>
+                <div class="itinerary-panel">
+                    <div class="forecast-section-header">
+                        <div>
+                            <span class="section-tag">Traditional Regional Cuisine</span>
+                            <h2>Famous Local Food ({{ dg.resolved_city_label or itinerary.destination }})</h2>
+                            <p class="meta-muted">Signature dishes traditionally famous in {{ dg.resolved_city_label or itinerary.destination }}, separated clearly from real food shops and restaurants.</p>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm tab-jump-btn" data-jump-tab="tab-food-places">Find Shops &amp; Restaurants</button>
+                    </div>
+
+                    {% if dg.food_highlights %}
+                        <div class="food-highlight-box">
+                            <span class="section-tag">Culinary Overview</span>
+                            <p>{{ dg.food_highlights }}</p>
+                        </div>
+                    {% endif %}
+
+                    {% if dg.famous_local_food %}
+                        <div class="recommendations-grid">
+                            {% for dish in dg.famous_local_food %}
+                                <article class="rec-card poi-rich-card">
+                                    <img
+                                        src="{{ dish.image_url or '/static/images/categories/food.svg' }}"
+                                        alt="{{ dish.name }}"
+                                        class="poi-card-img"
+                                        loading="lazy"
+                                        onerror="this.onerror=null;this.src='{{ dish.fallback_image or '/static/images/categories/food.svg' }}';"
+                                    >
+                                    <div class="badge-strip">
+                                        <span class="rec-category">{{ dish.category }}</span>
+                                        <span class="must-visit-badge">{{ dish.speciality_type }}</span>
+                                        <span class="{{ 'dish-diet-veg' if 'non' not in (dish.diet_type | lower) else 'dish-diet-nonveg' }}">{{ dish.diet_type }}</span>
+                                    </div>
+                                    <h3>{{ dish.name }}</h3>
+                                    <p class="rec-description">{{ dish.short_description }}</p>
+                                    <div class="poi-meta-list">
+                                        <p><strong>City / region famous for:</strong> {{ dish.city_region_label or dg.resolved_city_label or itinerary.destination }}</p>
+                                        <p><strong>Why famous:</strong> {{ dish.why_famous }}</p>
+                                        <p><strong>Approximate price:</strong> {{ dish.approx_price or 'Check local vendor menu' }}</p>
+                                        <p><strong>Main ingredients:</strong> {{ dish.main_ingredients }}</p>
+                                        <p><strong>Where to try it:</strong> {{ dish.where_to_try }}</p>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-inline-msg">Detailed local specialty dish guide is currently unavailable for {{ dg.resolved_city_label or itinerary.destination }}.</p>
+                    {% endif %}
+                </div>
+            </section>
+
+            <!-- TAB 6: FAMOUS FOOD SHOPS & RESTAURANTS -->
+            <section id="tab-food-places" class="tab-panel" role="tabpanel" hidden>
+                <div class="itinerary-panel">
+                    <div class="forecast-section-header">
+                        <div>
+                            <span class="section-tag">Verified Shops &amp; Eateries</span>
+                            <h2>Famous Food Shops &amp; Restaurants ({{ dg.resolved_city_label or itinerary.destination }})</h2>
+                            <p class="meta-muted">Real shops, stalls, bakeries, and restaurants matched to local culinary specialties.</p>
+                            {% if dg.api_sources %}
+                                <p class="meta-muted">Sources: {{ dg.api_sources | join(' &middot; ') }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% set display_hotels_anchor = dg.hotels or [] %}
+                    {% set display_food = dg.restaurants or itinerary.restaurants %}
+                    {% if display_food %}
+                        <div class="hotel-distance-bar">
+                            <label for="food-anchor-hotel-select"><strong>Calculate distance &amp; directions from stay / area:</strong></label>
+                            <select id="food-anchor-hotel-select" class="form-control">
+                                {% for h in display_hotels_anchor %}
+                                    {% if h.lat is not none and h.lon is not none %}
+                                        <option
+                                            value="{{ h.name }}"
+                                            data-lat="{{ h.lat }}"
+                                            data-lon="{{ h.lon }}"
+                                            {% if loop.first %}selected{% endif %}
+                                        >
+                                            {{ h.name }} ({{ h.accommodation_type }})
+                                        </option>
+                                    {% endif %}
+                                {% endfor %}
+                                <option
+                                    value="{{ dg.destination or itinerary.destination }} City Center"
+                                    data-lat="{{ dg.center_coords.lat if dg.center_coords else '' }}"
+                                    data-lon="{{ dg.center_coords.lon if dg.center_coords else '' }}"
+                                >
+                                    {{ dg.destination or itinerary.destination }} City Center
+                                </option>
+                            </select>
+                        </div>
+                    {% endif %}
+
+                    {% if dg.food_categories %}
+                        <div class="filter-pills-bar" data-filter-group="food">
+                            {% for cat in dg.food_categories %}
+                                <button type="button" class="filter-pill {% if loop.first %}active{% endif %}" data-filter-value="{{ cat | lower }}">{{ cat }}</button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    {% if display_food %}
+                        <div class="recommendations-grid" id="food-filter-grid">
+                            {% for place in display_food %}
+                                <article
+                                    class="rec-card poi-rich-card filter-target-card food-shop-card"
+                                    data-filter-category="{{ (place.venue_type or 'Restaurant') | lower }}"
+                                    data-shop-name="{{ place.name }}"
+                                    data-shop-lat="{{ place.lat if place.lat is not none else '' }}"
+                                    data-shop-lon="{{ place.lon if place.lon is not none else '' }}"
+                                    data-shop-area="{{ place.area or dg.destination or itinerary.destination }}"
+                                >
+                                    <img
+                                        src="{{ place.image_url or '/static/images/categories/food.svg' }}"
+                                        alt="{{ place.name }}"
+                                        class="poi-card-img"
+                                        loading="lazy"
+                                        onerror="this.onerror=null;this.src='{{ place.fallback_image or '/static/images/categories/food.svg' }}';"
+                                    >
+                                    <div class="rec-card-top">
+                                        <div>
+                                            <span class="rec-category">{{ place.venue_type or 'Restaurant' }} &middot; {{ place.cuisine }}</span>
+                                            <h3>{{ place.name }}</h3>
+                                        </div>
+                                        {% if place.source %}
+                                            <span class="source-pill">{{ place.source }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="poi-meta-list">
+                                        <p><strong>Food speciality:</strong> <span class="food-speciality-tag">{{ place.food_speciality or place.cuisine or 'Local Speciality' }}</span></p>
+                                        <p><strong>Address &amp; area:</strong> {{ place.location or itinerary.destination }}</p>
+                                        <p><strong>Customer rating:</strong> {{ place.rating or 'Check customer reviews on Google Maps' }}</p>
+                                        <p><strong>Approximate price:</strong> {{ place.price_range or ('~₹' ~ place.approximate_cost ~ '/person (demo)' if place.approximate_cost is defined else 'Check shop menu') }}</p>
+                                        <p><strong>Distance from selected hotel / area:</strong> <span class="food-distance-text">{{ place.distance_from_hotel_label or ('Near ' ~ (place.area or itinerary.destination)) }}</span></p>
+                                        <p><strong>Vegetarian note:</strong> {{ place.vegetarian_options or 'Check menu with venue' }}</p>
+                                    </div>
+                                    <div class="attraction-card-actions">
+                                        <a
+                                            href="{{ place.google_maps_url or ('https://www.google.com/maps/search/?api=1&query=' ~ ((place.name ~ ', ' ~ itinerary.destination) | urlencode)) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="btn btn-outline btn-sm"
+                                        >
+                                            View on Google Maps
+                                        </a>
+                                        <a
+                                            href="{{ place.directions_url or ('https://www.google.com/maps/dir/?api=1&destination=' ~ ((place.name ~ ', ' ~ itinerary.destination) | urlencode)) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="btn btn-primary btn-sm food-dir-btn"
+                                        >
+                                            Get Directions
+                                        </a>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-inline-msg">{{ itinerary.food_status_message or "Information currently unavailable for food shops and restaurants at this destination." }}</p>
+                    {% endif %}
+                </div>
+            </section>
+
+            <!-- TAB 7: RECOMMENDED HOTELS -->
+            <section id="tab-hotels" class="tab-panel" role="tabpanel" hidden>
+                <div class="itinerary-panel">
+                    <div class="panel-header">
+                        <div>
+                            <span class="section-tag">Stays Ranked for Your ₹{{ b.user_budget }} Budget</span>
+                            <h2>Recommended Hotels in {{ dg.resolved_city_label or itinerary.destination }}</h2>
+                            <p class="meta-muted">
+                                Organized into Budget Hotels, Mid-Range Hotels, Luxury Hotels, Resorts, and Homestays. Ranked by fit for your trip budget without inventing live room prices.
+                            </p>
+                        </div>
+                    </div>
+
+                    {% if dg.accommodation_categories %}
+                        <div class="filter-pills-bar" data-filter-group="hotels">
+                            {% for cat in dg.accommodation_categories %}
+                                <button type="button" class="filter-pill {% if loop.first %}active{% endif %}" data-filter-value="{{ cat | lower }}">{{ cat }}</button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    {% set display_hotels = dg.hotels or itinerary.hotels %}
+                    {% if display_hotels %}
+                        <div class="recommendations-grid" id="hotels-filter-grid">
+                            {% for hotel in display_hotels %}
+                                <article class="rec-card poi-rich-card filter-target-card" data-filter-category="{{ (hotel.accommodation_type or hotel.category or 'Hotel') | lower }}">
+                                    <img
+                                        src="{{ hotel.image_url or '/static/images/categories/hotel.svg' }}"
+                                        alt="{{ hotel.name }}"
+                                        class="poi-card-img"
+                                        loading="lazy"
+                                        onerror="this.onerror=null;this.src='{{ hotel.fallback_image or '/static/images/categories/hotel.svg' }}';"
+                                    >
+                                    <div class="rec-card-top">
+                                        <div>
+                                            <div class="badge-strip">
+                                                <span class="rec-category">{{ hotel.accommodation_type or hotel.category or 'Hotel' }}</span>
+                                                {% if hotel.budget_fit_badge %}
+                                                    <span class="budget-fit-badge">{{ hotel.budget_fit_badge }}</span>
+                                                {% endif %}
+                                            </div>
+                                            <h3>{{ hotel.name }}</h3>
+                                        </div>
+                                        {% if hotel.source %}
+                                            <span class="source-pill">{{ hotel.source }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="rec-description">{{ hotel.short_description or hotel.description }}</p>
+                                    <div class="poi-meta-list">
+                                        <p><strong>Location &amp; address:</strong> {{ hotel.location or (hotel.area ~ ', ' ~ hotel.destination) }}</p>
+                                        <p><strong>Distance from destination area:</strong> {{ hotel.distance_from_center or 'Check distance on Google Maps' }}</p>
+                                        <p><strong>Price per night:</strong> {{ hotel.price_per_night if hotel.price_per_night is string else ('~₹' ~ hotel.price_per_night ~ ' (demo)') }}</p>
+                                        <p><strong>Rating &amp; reviews:</strong> {{ hotel.rating_display or (hotel.rating ~ ' ★' if hotel.rating else 'Check reviews on booking site') }}</p>
+                                    </div>
+                                    <div class="attraction-card-actions">
+                                        <a
+                                            href="{{ hotel.google_maps_url or ('https://www.google.com/maps/search/?api=1&query=' ~ ((hotel.name ~ ', ' ~ itinerary.destination) | urlencode)) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="btn btn-outline btn-sm"
+                                        >
+                                            View on Google Maps
+                                        </a>
+                                        <a
+                                            href="{{ hotel.book_hotel_url or ('https://www.booking.com/searchresults.html?ss=' ~ ((hotel.name ~ ', ' ~ itinerary.destination) | urlencode)) }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="btn btn-primary btn-sm"
+                                        >
+                                            Book Hotel
+                                        </a>
+                                        {% if hotel.google_hotels_url %}
+                                            <a href="{{ hotel.google_hotels_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Google Hotels</a>
+                                        {% endif %}
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-inline-msg">{{ itinerary.hotel_status_message or "Information currently unavailable for hotels at this destination." }}</p>
+                    {% endif %}
+                </div>
+            </section>
+
+            <!-- TAB 8: BUDGET BREAKDOWN -->
+            <section id="tab-budget" class="tab-panel" role="tabpanel" hidden>
+                <div class="budget-card">
+                    <div class="forecast-section-header">
+                        <div>
+                            <h2>Budget Breakdown (Per-Person &amp; Total Group)</h2>
+                            <p class="meta-muted">{{ b.transport_formula_text }}</p>
+                        </div>
+                        <a href="{{ url_for('budget') }}" class="btn btn-outline btn-sm">Open Full Budget View</a>
+                    </div>
+
+                    <div class="budget-rows">
+                        <div class="budget-row">
+                            <div>
+                                <span class="budget-label">Transportation ({{ b.transport_type }})</span>
+                                <span class="budget-formula">{{ b.transport_formula_text }} &middot; ₹{{ b.transport_per_person }}/person</span>
+                            </div>
+                            <span class="budget-amount">₹{{ b.transport_cost }}</span>
+                        </div>
+                        <div class="budget-row">
+                            <div>
+                                <span class="budget-label">Accommodation ({{ b.accommodation_type }})</span>
+                                <span class="budget-formula">{{ b.rooms }} room(s) &times; {{ b.nights }} night(s) &times; ₹{{ b.room_rate }} (~₹{{ b.accommodation_per_person }}/person)</span>
+                            </div>
+                            <span class="budget-amount">₹{{ b.accommodation_cost }}</span>
+                        </div>
+                        <div class="budget-row">
+                            <div>
+                                <span class="budget-label">Food</span>
+                                <span class="budget-formula">{{ b.travellers }} traveller(s) &times; {{ b.days }} day(s) &times; ₹{{ b.food_rate }} (₹{{ b.food_per_person }}/person)</span>
+                            </div>
+                            <span class="budget-amount">₹{{ b.food_cost }}</span>
+                        </div>
+                        <div class="budget-row">
+                            <div>
+                                <span class="budget-label">Activities</span>
+                                <span class="budget-formula">{{ b.activities_count }} recommended attractions &middot; ₹{{ b.activities_per_person }}/person</span>
+                            </div>
+                            <span class="budget-amount">₹{{ b.activities_cost }}</span>
+                        </div>
+                        <div class="budget-row">
+                            <div>
+                                <span class="budget-label">Other Expenses</span>
+                                <span class="budget-formula">₹{{ b.other_per_person }}/person miscellaneous buffer</span>
+                            </div>
+                            <span class="budget-amount">₹{{ b.other_cost }}</span>
+                        </div>
+                        <hr class="budget-divider">
+                        <div class="budget-row budget-row-total">
+                            <div>
+                                <span class="budget-label">Total Estimated Cost (Group)</span>
+                                <span class="budget-formula">Per-person share: ₹{{ b.total_per_person }}/person</span>
+                            </div>
+                            <span class="budget-amount">₹{{ b.total_estimated_cost }}</span>
+                        </div>
+                        <div class="budget-row">
+                            <div>
+                                <span class="budget-label">Remaining Budget</span>
+                                <span class="budget-formula">Compared against ₹{{ b.user_budget }} budget</span>
+                            </div>
+                            <span class="budget-amount {% if b.remaining_budget < 0 %}amount-negative{% else %}amount-positive{% endif %}">
+                                {% if b.remaining_budget < 0 %}-₹{{ b.over_budget_by }}{% else %}₹{{ b.remaining_budget }}{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Serialized Route & Attraction Map Data for Interactive Leaflet Rendering -->
+    <script type="application/json" id="route-map-data">{{
+        {
+            "origin_name": r.origin_name,
+            "destination_name": r.destination_name,
+            "origin_coords": r.origin_coords,
+            "destination_coords": r.destination_coords,
+            "route_coordinates": r.route_coordinates or [],
+            "suggested_stops": r.suggested_stops or [],
+            "attraction_legs": r.attraction_legs or [],
+            "recommendations": itinerary.recommendations or (dg.tourist_attractions[:6] if dg.tourist_attractions else []),
+            "cab_booking": r.cab_booking or {}
+        } | tojson
+    }}</script>
+
+    {% include '_cab_modal.html' %}
+
+    <footer class="footer">
+        <div class="container footer-container">
+            <p class="footer-brand">AI-Based Intelligent Trip Planner &copy; 2026</p>
+            <div class="footer-links">
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('explore_places') }}">Explore Places</a>
+                <a href="{{ url_for('home') }}#about">About</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

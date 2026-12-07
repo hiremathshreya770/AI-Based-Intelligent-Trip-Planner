@@ -1,0 +1,31 @@
+# Environment variables and secrets (never commit real API keys or passwords)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local SQLite database files (contains user accounts/trips; db.py auto-creates on startup)
+database/*.db
+database/*.db-*
+database/*.sqlite*
+
+# Python cache & test artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Unnecessary temporary, log, OS, and editor files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

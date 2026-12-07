@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trip Budget Summary - AI-Based Intelligent Trip Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% include '_navbar.html' %}
+
+    <!-- Status Notice Toast -->
+    <div id="status-toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <main class="budget-section">
+        <div class="container">
+            <!-- Page Header -->
+            <div class="rec-page-header">
+                <div>
+                    <span class="section-tag">Budget Estimation</span>
+                    <h1>Trip Budget Summary</h1>
+                    <p class="rec-subtitle">
+                        Estimated cost breakdown for <strong>{{ user_name }}</strong>'s trip to <strong>{{ trip.destination }}</strong>.
+                    </p>
+                </div>
+                <div class="rec-header-actions">
+                    <a href="{{ url_for('recommendations') }}" class="btn btn-outline">Back to Recommendations</a>
+                    <a href="{{ url_for('create_trip') }}" class="btn btn-outline">Modify Trip Preferences</a>
+                </div>
+            </div>
+
+            <!-- Trip Overview Strip -->
+            <section class="trip-summary-bar" aria-label="Trip overview">
+                <div class="summary-chip">
+                    <span class="chip-label">Route</span>
+                    <span class="chip-value">{{ trip.origin ~ ' → ' if trip.origin else '' }}{{ trip.destination }}</span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Duration</span>
+                    <span class="chip-value">
+                        {{ budget_summary.days }} {{ 'day' if budget_summary.days == 1 else 'days' }}
+                        / {{ budget_summary.nights }} {{ 'night' if budget_summary.nights == 1 else 'nights' }}
+                    </span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Travellers</span>
+                    <span class="chip-value">{{ budget_summary.travellers }} ({{ budget_summary.rooms }} {{ 'room' if budget_summary.rooms == 1 else 'rooms' }})</span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Accommodation</span>
+                    <span class="chip-value">{{ budget_summary.accommodation_type }}</span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Transport</span>
+                    <span class="chip-value">{{ budget_summary.transport_type }}</span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Route Distance</span>
+                    <span class="chip-value">
+                        {% if budget_summary.route_distance_used %}
+                            {{ budget_summary.route_distance_km }} km
+                        {% else %}
+                            API Unavailable (Fallback)
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Activities Count</span>
+                    <span class="chip-value">{{ budget_summary.activities_count }} recommended</span>
+                </div>
+            </section>
+
+            <p class="demo-note">
+                Note: All costs below are estimated development/demo values in Indian Rupees (₹), not live hotel, ticket, or attraction prices.
+            </p>
+
+            <!-- Budget Status Alert -->
+            {% if budget_summary.budget_status == 'Within Budget' %}
+                <div class="alert alert-success" role="status">
+                    <strong>Within Budget:</strong> Your estimated total cost (₹{{ budget_summary.total_estimated_cost }}) fits within your ₹{{ budget_summary.user_budget }} budget with ₹{{ budget_summary.remaining_budget }} remaining.
+                </div>
+            {% else %}
+                <div class="alert alert-error" role="alert">
+                    <strong>Over Budget:</strong> Your estimated total cost (₹{{ budget_summary.total_estimated_cost }}) exceeds your ₹{{ budget_summary.user_budget }} budget by <strong>₹{{ budget_summary.over_budget_by }}</strong>.
+                </div>
+            {% endif %}
+
+            <!-- Itemized Budget Breakdown Card -->
+            <section class="budget-card" aria-label="Estimated cost breakdown">
+                <div class="budget-rows">
+                    <div class="budget-row budget-row-highlight">
+                        <div>
+                            <span class="budget-label">User Budget</span>
+                            <span class="budget-formula">Total budget entered in your trip preferences</span>
+                        </div>
+                        <span class="budget-amount">₹{{ budget_summary.user_budget }}</span>
+                    </div>
+
+                    <div class="budget-row">
+                        <div>
+                            <span class="budget-label">Accommodation</span>
+                            <span class="budget-formula">
+                                {{ budget_summary.rooms }} {{ 'room' if budget_summary.rooms == 1 else 'rooms' }}
+                                &times; {{ budget_summary.nights }} {{ 'night' if budget_summary.nights == 1 else 'nights' }}
+                                &times; ₹{{ budget_summary.room_rate }}/night ({{ budget_summary.accommodation_type }} demo estimate; ~₹{{ budget_summary.accommodation_per_person }}/person)
+                            </span>
+                        </div>
+                        <span class="budget-amount">₹{{ budget_summary.accommodation_cost }}</span>
+                    </div>
+
+                    <div class="budget-row">
+                        <div>
+                            <span class="budget-label">Food Expenses</span>
+                            <span class="budget-formula">
+                                {{ budget_summary.travellers }} {{ 'traveller' if budget_summary.travellers == 1 else 'travellers' }}
+                                &times; {{ budget_summary.days }} {{ 'day' if budget_summary.days == 1 else 'days' }}
+                                &times; ₹{{ budget_summary.food_rate }}/person/day (₹{{ budget_summary.food_per_person }}/person)
+                            </span>
+                        </div>
+                        <span class="budget-amount">₹{{ budget_summary.food_cost }}</span>
+                    </div>
+
+                    <div class="budget-row">
+                        <div>
+                            <span class="budget-label">Transportation Cost ({{ budget_summary.transport_type }})</span>
+                            <span class="budget-formula">
+                                {{ budget_summary.transport_formula_text }}
+                                &mdash; <em>{{ budget_summary.transport_label_note }}</em>
+                            </span>
+                        </div>
+                        <span class="budget-amount">₹{{ budget_summary.transport_cost }}</span>
+                    </div>
+
+                    <div class="budget-row">
+                        <div>
+                            <span class="budget-label">Activities</span>
+                            <span class="budget-formula">
+                                {% if budget_summary.activities_count > 0 %}
+                                    ₹{{ budget_summary.activities_per_person }}/person across {{ budget_summary.activities_count }} recommended {{ 'place' if budget_summary.activities_count == 1 else 'places' }}
+                                    &times; {{ budget_summary.travellers }} {{ 'traveller' if budget_summary.travellers == 1 else 'travellers' }}
+                                {% else %}
+                                    No matching recommended attractions (₹0)
+                                {% endif %}
+                            </span>
+                        </div>
+                        <span class="budget-amount">₹{{ budget_summary.activities_cost }}</span>
+                    </div>
+
+                    <div class="budget-row">
+                        <div>
+                            <span class="budget-label">Other Expenses</span>
+                            <span class="budget-formula">
+                                {{ budget_summary.travellers }} {{ 'traveller' if budget_summary.travellers == 1 else 'travellers' }}
+                                &times; {{ budget_summary.days }} {{ 'day' if budget_summary.days == 1 else 'days' }}
+                                &times; ₹{{ budget_summary.other_rate }}/person/day (estimated miscellaneous buffer)
+                            </span>
+                        </div>
+                        <span class="budget-amount">₹{{ budget_summary.other_cost }}</span>
+                    </div>
+
+                    <hr class="budget-divider">
+
+                    <div class="budget-row budget-row-total">
+                        <div>
+                            <span class="budget-label">Total Estimated Cost (Group)</span>
+                            <span class="budget-formula">
+                                Transportation + Accommodation + Food + Activities + Other Expenses
+                                &middot; Per-person share: <strong>₹{{ budget_summary.total_per_person }}/person</strong>
+                            </span>
+                        </div>
+                        <span class="budget-amount">₹{{ budget_summary.total_estimated_cost }}</span>
+                    </div>
+
+                    <div class="budget-row">
+                        <div>
+                            <span class="budget-label">Remaining Budget</span>
+                            <span class="budget-formula">User Budget &minus; Estimated Total</span>
+                        </div>
+                        <span class="budget-amount {% if budget_summary.remaining_budget < 0 %}amount-negative{% else %}amount-positive{% endif %}">
+                            {% if budget_summary.remaining_budget < 0 %}
+                                -₹{{ budget_summary.over_budget_by }}
+                            {% else %}
+                                ₹{{ budget_summary.remaining_budget }}
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="budget-row budget-row-status">
+                        <div>
+                            <span class="budget-label">Budget Status</span>
+                            {% if budget_summary.budget_status == 'Over Budget' %}
+                                <span class="budget-formula">Exceeds user budget by ₹{{ budget_summary.over_budget_by }}</span>
+                            {% else %}
+                                <span class="budget-formula">Estimated cost is within your budget</span>
+                            {% endif %}
+                        </div>
+                        <span class="budget-status-badge {% if budget_summary.budget_status == 'Within Budget' %}status-within{% else %}status-over{% endif %}">
+                            {{ budget_summary.budget_status }}
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Next Step CTA -->
+            <div class="rec-footer-cta">
+                <a href="{{ url_for('itinerary') }}" class="btn btn-primary" data-loading-message="Generating your personalized itinerary...">
+                    Continue to Build Itinerary
+                </a>
+                <a href="{{ url_for('recommendations') }}" class="btn btn-outline">Back to Recommendations</a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-container">
+            <p class="footer-brand">AI-Based Intelligent Trip Planner &copy; 2026</p>
+            <div class="footer-links">
+                <a href="{{ url_for('home') }}#home">Home</a>
+                <a href="{{ url_for('home') }}#features">Features</a>
+                <a href="{{ url_for('home') }}#about">About</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

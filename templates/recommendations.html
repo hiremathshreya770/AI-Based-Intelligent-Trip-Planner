@@ -1,0 +1,297 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommended Places - AI-Based Intelligent Trip Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% include '_navbar.html' %}
+
+    <!-- Status Notice Toast -->
+    <div id="status-toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <main class="recommendations-section">
+        <div class="container">
+            <!-- Page Header -->
+            <div class="rec-page-header">
+                <div>
+                    <span class="section-tag">Destination Food &amp; Stays Explorer</span>
+                    <h1>Local Food &amp; Hotels for Your Trip</h1>
+                    <p class="rec-subtitle">
+                        Curated for <strong>{{ user_name }}</strong> in <strong>{{ destination_guide.resolved_city_label or trip.destination }}</strong> based on your budget, food culture, and accommodation preferences.
+                    </p>
+                </div>
+                <div class="rec-header-actions">
+                    <a href="{{ url_for('itinerary') }}" class="btn btn-primary">Full Tabbed Trip Plan</a>
+                    <a href="{{ url_for('map_route') }}" class="btn btn-outline">Route &amp; Map</a>
+                    <a href="{{ url_for('weather') }}" class="btn btn-outline">Weather Forecast</a>
+                    <a href="{{ url_for('create_trip') }}" class="btn btn-outline">Modify Trip</a>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+                </div>
+            </div>
+
+            <!-- Selected Trip Preferences Summary -->
+            <section class="trip-summary-bar" aria-label="Submitted trip preferences">
+                <div class="summary-chip">
+                    <span class="chip-label">Route</span>
+                    <span class="chip-value">{{ trip.origin ~ ' → ' if trip.origin else '' }}{{ destination_guide.resolved_city_label or trip.destination }}</span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Dates</span>
+                    <span class="chip-value">{{ trip.start_date }} to {{ trip.end_date }}</span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Travellers</span>
+                    <span class="chip-value">{{ trip.travellers }}</span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Budget</span>
+                    <span class="chip-value">₹{{ trip.budget }}</span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Stay &amp; Travel</span>
+                    <span class="chip-value">{{ trip.accommodation }} &middot; {{ trip.transport }}</span>
+                </div>
+                <div class="summary-chip">
+                    <span class="chip-label">Interests</span>
+                    <span class="chip-value">{{ trip.interests | join(', ') }}</span>
+                </div>
+            </section>
+
+            {% if destination_guide and destination_guide.is_state_input and destination_guide.state_prompt %}
+                <div class="alert alert-info state-prompt-banner" role="status">
+                    <div>
+                        <strong>State Selected ({{ destination_guide.state }}):</strong> {{ destination_guide.state_prompt }}
+                        {% if destination_guide.state_city_choices %}
+                            <div class="state-city-pills">
+                                <span>Select a specific city:</span>
+                                {% for city_opt in destination_guide.state_city_choices %}
+                                    <a href="{{ url_for('create_trip', destination=city_opt ~ ', ' ~ destination_guide.state, origin=trip.origin or '') }}" class="city-switch-pill">{{ city_opt }}</a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if weather_result and weather_result.available %}
+                <div class="alert alert-info" role="status">
+                    <strong>Weather Notice ({{ weather_result.place.place_name }}, {{ weather_result.place.state }}):</strong>
+                    {{ weather_result.weather.temperature }}°C ({{ weather_result.weather.description }}) &mdash;
+                    {{ weather_result.suggestions.suitability_message }}
+                </div>
+            {% elif weather_result and weather_result.forecast_message %}
+                <div class="alert alert-warn" role="status">
+                    <strong>Weather Notice:</strong> {{ weather_result.forecast_message }} {{ weather_result.guidance_message }}
+                </div>
+            {% endif %}
+
+            <!-- 1. FAMOUS LOCAL FOOD -->
+            <section class="itinerary-panel guide-followup-panel" aria-label="Famous Local Food">
+                <div class="forecast-section-header">
+                    <div>
+                        <span class="section-tag">Traditional Regional Cuisine</span>
+                        <h2>Famous Local Food ({{ destination_guide.resolved_city_label or trip.destination }})</h2>
+                        {% if destination_guide and destination_guide.food_highlights %}
+                            <p class="meta-muted">{{ destination_guide.food_highlights }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if destination_guide and destination_guide.famous_local_food %}
+                    <div class="recommendations-grid">
+                        {% for dish in destination_guide.famous_local_food %}
+                            <article class="rec-card poi-rich-card">
+                                <img
+                                    src="{{ dish.image_url or '/static/images/categories/food.svg' }}"
+                                    alt="{{ dish.name }}"
+                                    class="poi-card-img"
+                                    loading="lazy"
+                                    onerror="this.onerror=null;this.src='{{ dish.fallback_image or '/static/images/categories/food.svg' }}';"
+                                >
+                                <div class="badge-strip">
+                                    <span class="rec-category">{{ dish.category }}</span>
+                                    <span class="must-visit-badge">{{ dish.speciality_type }}</span>
+                                    <span class="{{ 'dish-diet-veg' if 'non' not in (dish.diet_type | lower) else 'dish-diet-nonveg' }}">{{ dish.diet_type }}</span>
+                                </div>
+                                <h3>{{ dish.name }}</h3>
+                                <p class="rec-description">{{ dish.short_description }}</p>
+                                <div class="poi-meta-list">
+                                    <p><strong>City / region famous for:</strong> {{ dish.city_region_label or destination_guide.resolved_city_label or trip.destination }}</p>
+                                    <p><strong>Why famous:</strong> {{ dish.why_famous }}</p>
+                                    <p><strong>Approximate price:</strong> {{ dish.approx_price or 'Check local vendor menu' }}</p>
+                                    <p><strong>Where to try it:</strong> {{ dish.where_to_try }}</p>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-inline-msg">Regional specialty dishes list is currently unavailable for {{ trip.destination }}.</p>
+                {% endif %}
+            </section>
+
+            <!-- 2. FAMOUS FOOD SHOPS & RESTAURANTS -->
+            <section class="itinerary-panel guide-followup-panel" aria-label="Famous Food Shops and Restaurants">
+                <div class="forecast-section-header">
+                    <div>
+                        <span class="section-tag">Real Shops &amp; Eateries</span>
+                        <h2>Famous Food Shops &amp; Restaurants ({{ destination_guide.resolved_city_label or trip.destination }})</h2>
+                        {% if destination_guide and destination_guide.api_sources %}
+                            <p class="meta-muted">Data sources: {{ destination_guide.api_sources | join(' &middot; ') }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if destination_guide and destination_guide.restaurants %}
+                    <div class="hotel-distance-bar">
+                        <label for="food-anchor-hotel-select"><strong>Calculate distance &amp; directions from stay / area:</strong></label>
+                        <select id="food-anchor-hotel-select" class="form-control">
+                            {% for h in (destination_guide.hotels or []) %}
+                                {% if h.lat is not none and h.lon is not none %}
+                                    <option value="{{ h.name }}" data-lat="{{ h.lat }}" data-lon="{{ h.lon }}" {% if loop.first %}selected{% endif %}>
+                                        {{ h.name }} ({{ h.accommodation_type }})
+                                    </option>
+                                {% endif %}
+                            {% endfor %}
+                            <option
+                                value="{{ destination_guide.destination or trip.destination }} City Center"
+                                data-lat="{{ destination_guide.center_coords.lat if destination_guide.center_coords else '' }}"
+                                data-lon="{{ destination_guide.center_coords.lon if destination_guide.center_coords else '' }}"
+                            >
+                                {{ destination_guide.destination or trip.destination }} City Center
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="recommendations-grid" id="food-filter-grid">
+                        {% for place in destination_guide.restaurants %}
+                            <article
+                                class="rec-card poi-rich-card food-shop-card"
+                                data-shop-name="{{ place.name }}"
+                                data-shop-lat="{{ place.lat if place.lat is not none else '' }}"
+                                data-shop-lon="{{ place.lon if place.lon is not none else '' }}"
+                                data-shop-area="{{ place.area or destination_guide.destination or trip.destination }}"
+                            >
+                                <img
+                                    src="{{ place.image_url or '/static/images/categories/food.svg' }}"
+                                    alt="{{ place.name }}"
+                                    class="poi-card-img"
+                                    loading="lazy"
+                                    onerror="this.onerror=null;this.src='{{ place.fallback_image or '/static/images/categories/food.svg' }}';"
+                                >
+                                <div class="rec-card-top">
+                                    <div>
+                                        <span class="rec-category">{{ place.venue_type or 'Restaurant' }} &middot; {{ place.cuisine }}</span>
+                                        <h3>{{ place.name }}</h3>
+                                    </div>
+                                    {% if place.source %}
+                                        <span class="source-pill">{{ place.source }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="poi-meta-list">
+                                    <p><strong>Food speciality:</strong> <span class="food-speciality-tag">{{ place.food_speciality or place.cuisine }}</span></p>
+                                    <p><strong>Address &amp; area:</strong> {{ place.location }}</p>
+                                    <p><strong>Customer rating:</strong> {{ place.rating or 'Check customer reviews on Google Maps' }}</p>
+                                    <p><strong>Approximate price:</strong> {{ place.price_range or 'Check shop menu' }}</p>
+                                    <p><strong>Distance from selected hotel / area:</strong> <span class="food-distance-text">{{ place.distance_from_hotel_label or 'Check map' }}</span></p>
+                                </div>
+                                <div class="attraction-card-actions">
+                                    <a href="{{ place.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">View on Google Maps</a>
+                                    <a href="{{ place.directions_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm food-dir-btn">Get Directions</a>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-inline-msg">Food shop listings are currently unavailable for {{ trip.destination }}.</p>
+                {% endif %}
+            </section>
+
+            <!-- 3. RECOMMENDED HOTELS -->
+            <section class="itinerary-panel guide-followup-panel" aria-label="Recommended Hotels">
+                <div class="forecast-section-header">
+                    <div>
+                        <span class="section-tag">Budget-Ranked Stays (₹{{ trip.budget }} Budget)</span>
+                        <h2>Recommended Hotels in {{ destination_guide.resolved_city_label or trip.destination }}</h2>
+                        <p class="meta-muted">Organized into Budget Hotels, Mid-Range Hotels, Luxury Hotels, Resorts, and Homestays.</p>
+                    </div>
+                    <a href="{{ url_for('budget') }}" class="btn btn-outline btn-sm" data-loading-message="Calculating budget estimate...">View Budget Breakdown</a>
+                </div>
+
+                {% if destination_guide and destination_guide.hotels %}
+                    {% if destination_guide.accommodation_categories %}
+                        <div class="filter-pills-bar" data-filter-group="hotels">
+                            {% for cat in destination_guide.accommodation_categories %}
+                                <button type="button" class="filter-pill {% if loop.first %}active{% endif %}" data-filter-value="{{ cat | lower }}">{{ cat }}</button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="recommendations-grid" id="hotels-filter-grid">
+                        {% for hotel in destination_guide.hotels %}
+                            <article class="rec-card poi-rich-card filter-target-card" data-filter-category="{{ (hotel.accommodation_type or 'Hotel') | lower }}">
+                                <img
+                                    src="{{ hotel.image_url or '/static/images/categories/hotel.svg' }}"
+                                    alt="{{ hotel.name }}"
+                                    class="poi-card-img"
+                                    loading="lazy"
+                                    onerror="this.onerror=null;this.src='{{ hotel.fallback_image or '/static/images/categories/hotel.svg' }}';"
+                                >
+                                <div class="rec-card-top">
+                                    <div>
+                                        <div class="badge-strip">
+                                            <span class="rec-category">{{ hotel.accommodation_type or 'Hotel' }}</span>
+                                            {% if hotel.budget_fit_badge %}
+                                                <span class="budget-fit-badge">{{ hotel.budget_fit_badge }}</span>
+                                            {% endif %}
+                                        </div>
+                                        <h3>{{ hotel.name }}</h3>
+                                    </div>
+                                    {% if hotel.source %}
+                                        <span class="source-pill">{{ hotel.source }}</span>
+                                    {% endif %}
+                                </div>
+                                <p class="rec-description">{{ hotel.short_description }}</p>
+                                <div class="poi-meta-list">
+                                    <p><strong>Location &amp; address:</strong> {{ hotel.location }}</p>
+                                    <p><strong>Distance:</strong> {{ hotel.distance_from_center }}</p>
+                                    <p><strong>Price per night:</strong> {{ hotel.price_per_night }}</p>
+                                    <p><strong>Rating:</strong> {{ hotel.rating_display }}</p>
+                                </div>
+                                <div class="attraction-card-actions">
+                                    <a href="{{ hotel.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">View on Google Maps</a>
+                                    <a href="{{ hotel.book_hotel_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Book Hotel</a>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-inline-msg">Hotel listings are currently unavailable for {{ trip.destination }}.</p>
+                {% endif %}
+
+                <div class="rec-footer-cta">
+                    <a href="{{ url_for('itinerary') }}" class="btn btn-primary">Open Full Tabbed Trip Plan</a>
+                    <a href="{{ url_for('budget') }}" class="btn btn-outline" data-loading-message="Calculating budget estimate...">Continue to Budget Summary</a>
+                    <a href="{{ url_for('map_route') }}" class="btn btn-outline">Route &amp; Directions</a>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-container">
+            <p class="footer-brand">AI-Based Intelligent Trip Planner &copy; 2026</p>
+            <div class="footer-links">
+                <a href="{{ url_for('home') }}#home">Home</a>
+                <a href="{{ url_for('home') }}#features">Features</a>
+                <a href="{{ url_for('home') }}#about">About</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

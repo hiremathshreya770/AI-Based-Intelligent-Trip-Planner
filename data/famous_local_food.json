@@ -1,0 +1,659 @@
+{
+  "mumbai": {
+    "display_name": "Mumbai, Maharashtra",
+    "state": "Maharashtra",
+    "dishes": [
+      {
+        "name": "Vada Pav",
+        "wiki_title": "Vada pav",
+        "search_terms": ["Vadapav", "Vada Pav"],
+        "category": "Iconic Street Food",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check street vendor menu (budget street snack)",
+        "main_ingredients": "Spiced mashed potato fritter (batata vada), soft pav bun, dry garlic-coconut chutney, fried green chilli",
+        "short_description": "Golden crispy potato patty tucked inside a fluffy buttered pav bun with fiery dry garlic and tamarind chutneys.",
+        "why_famous": "Born near Mumbai's textile mills in the 1960s, Vada Pav is Mumbai's defining quick-bite street food eaten across the entire city.",
+        "where_to_try": "Dadar West stalls, CST/Fort food counters, Ghatkopar Khau Galli, and Vile Parle."
+      },
+      {
+        "name": "Pav Bhaji",
+        "wiki_title": "Pav bhaji",
+        "search_terms": ["Pav Bhaji"],
+        "category": "Spiced Vegetable & Bread",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check local eatery menu",
+        "main_ingredients": "Slow-mashed mixed vegetables cooked in spiced tomato gravy with butter, toasted pav, chopped onion, lemon",
+        "short_description": "Rich velvety spiced vegetable mash topped with melting butter and served alongside crisp toasted pav buns.",
+        "why_famous": "Invented in late-night Mumbai textile worker stalls and popularized at iconic Juhu and Tardeo joints.",
+        "where_to_try": "Tardeo, Juhu Beach stalls, Girgaum Chowpatty, and Mohammed Ali Road."
+      },
+      {
+        "name": "Bombay Sandwich",
+        "wiki_title": "Club sandwich",
+        "search_terms": ["Sandwich"],
+        "category": "Street Toast / Sandwich",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check street vendor menu",
+        "main_ingredients": "Fresh bread slices, green coriander-mint chutney, boiled potato, beetroot, cucumber, tomato, spiced chaat masala",
+        "short_description": "Multi-layered grilled or cold street sandwich packed with sliced vegetables, spiced potato, sev, and tangy green chutney.",
+        "why_famous": "Signature everyday office and college snack across Mumbai street corners, uniquely layered with boiled potato and beetroot.",
+        "where_to_try": "Churchgate, Nariman Point, Bandra West, and Kalbadevi sandwich carts."
+      },
+      {
+        "name": "Misal Pav",
+        "wiki_title": "Misal pav",
+        "search_terms": ["Misal Pav", "Misal"],
+        "category": "Spicy Curry & Bread",
+        "speciality_type": "Popular Regional Dish",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check local eatery menu",
+        "main_ingredients": "Sprouted moth bean curry (usal), fiery tarri gravy, crunchy farsan/chiwda, chopped onions, pav buns",
+        "short_description": "Fiery Maharashtrian sprouted lentil curry topped with crunchy farsan and paired with soft pav and cooling onion-lemon.",
+        "why_famous": "A prized Maharashtrian breakfast and snack staple celebrated in Dadar and Lalbaug traditional eateries.",
+        "where_to_try": "Dadar East, Girgaon, Lalbaug, and Thane heritage Maharashtrian snack halls."
+      }
+    ]
+  },
+  "ahmedabad": {
+    "display_name": "Ahmedabad, Gujarat",
+    "state": "Gujarat",
+    "dishes": [
+      {
+        "name": "Dhokla (Khaman Dhokla)",
+        "wiki_title": "Dhokla",
+        "search_terms": ["Khaman", "Dhokla", "Farsan"],
+        "category": "Steamed Savoury Snack",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check farsan shop menu",
+        "main_ingredients": "Gram flour (besan), fermented batter, mustard seeds, curry leaves, green chillies, fresh coriander, grated coconut",
+        "short_description": "Light, spongy golden steamed chickpea cakes tempered with crackling mustard seeds and served with sweet-tangy chutney.",
+        "why_famous": "Gujarat's iconic everyday breakfast and tea-time farsan famous across Ahmedabad's heritage sweet and snack houses.",
+        "where_to_try": "Manek Chowk, C.G. Road, Relief Road, and Navrangpura farsan counters."
+      },
+      {
+        "name": "Khandvi",
+        "wiki_title": "Khandvi",
+        "search_terms": ["Farsan", "Khaman"],
+        "category": "Delicate Savoury Rolls",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check farsan shop menu",
+        "main_ingredients": "Gram flour, sour buttermilk/yogurt, turmeric, mustard seeds, sesame seeds, curry leaves, coconut",
+        "short_description": "Silky, paper-thin yellow gram-flour ribbons rolled tightly and finished with tempered mustard and sesame seeds.",
+        "why_famous": "Prized Gujarati delicacy celebrated for its melt-in-mouth texture and intricate preparation skill.",
+        "where_to_try": "Navrangpura, Paldi, and Ellisbridge traditional Gujarati farsan shops."
+      },
+      {
+        "name": "Thepla",
+        "wiki_title": "Thepla",
+        "search_terms": ["Farsan", "Gujarati"],
+        "category": "Spiced Flatbread",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check eatery menu",
+        "main_ingredients": "Whole wheat flour, fenugreek leaves (methi), yogurt, sesame seeds, turmeric, cumin, oil",
+        "short_description": "Soft, fragrant spiced methi flatbread traditionally eaten with sweet mango pickle (chunda) and spiced curd.",
+        "why_famous": "Essential Gujarati household and travel flatbread closely tied to Gujarat's culinary heritage.",
+        "where_to_try": "Old City Pol eateries, Vastrapur, and traditional Gujarati snack stores."
+      },
+      {
+        "name": "Fafda and Jalebi",
+        "wiki_title": "Fafda",
+        "search_terms": ["Fafda", "Jalebi", "Farsan"],
+        "category": "Crisp Breakfast Pairing",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check breakfast shop menu",
+        "main_ingredients": "Crispy spiced gram-flour strips (fafda), raw papaya sambharo, hot syrup-soaked crisp jalebi spirals",
+        "short_description": "Crunchy savoury chickpea strips paired with tangy raw-papaya relish and hot golden saffron jalebis.",
+        "why_famous": "Iconic Sunday morning breakfast ritual across Ahmedabad and major festive Dussehra delicacy in Gujarat.",
+        "where_to_try": "Lal Darwaza, Ellisbridge, Satellite Road, and Maninagar sweet & farsan halls."
+      },
+      {
+        "name": "Gujarati Thali",
+        "wiki_title": "Gujarati cuisine",
+        "search_terms": ["Gujarati Thali", "Thali"],
+        "category": "Traditional Platter Meal",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check dining hall rates",
+        "main_ingredients": "Rotli, bhakhri, sweet-tangy Gujarati dal, shaak curries, khaman/farsan, kadhi, steamed rice, chaas",
+        "short_description": "Grand unlimited vegetarian platter balancing sweet, salty, spicy, and tangy seasonal dishes.",
+        "why_famous": "Showcases the full diversity of Gujarati vegetarian hospitality across Ahmedabad's famous dining halls.",
+        "where_to_try": "Ashram Road, SG Highway, C.G. Road, and Law Garden dining rooms."
+      }
+    ]
+  },
+  "hyderabad": {
+    "display_name": "Hyderabad, Telangana",
+    "state": "Telangana",
+    "dishes": [
+      {
+        "name": "Hyderabadi Biryani",
+        "wiki_title": "Hyderabadi biryani",
+        "search_terms": ["Biryani"],
+        "category": "Aromatic Slow-Cooked Rice",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian (Veg Dum also available)",
+        "approx_price": "Check restaurant menu",
+        "main_ingredients": "Aged basmati rice, marinated meat or vegetables, saffron milk, fried onions (birista), mint, cardamom, ghee",
+        "short_description": "Layered saffron-kissed basmati rice sealed and slow-cooked (dum pukht) over rich spiced meat or paneer/veg.",
+        "why_famous": "Royal culinary masterpiece from the Asaf Jahi Nizams, globally recognized as Hyderabad's signature dish.",
+        "where_to_try": "Secunderabad, Charminar Old City, RTC Cross Roads, Jubilee Hills, and Begumpet."
+      },
+      {
+        "name": "Hyderabadi Haleem",
+        "wiki_title": "Hyderabadi haleem",
+        "search_terms": ["Haleem", "Biryani"],
+        "category": "Slow-Pounded Heritage Stew",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian",
+        "approx_price": "Check restaurant menu",
+        "main_ingredients": "Cracked wheat, slow-cooked meat, lentils, pure ghee, ginger-garlic, roasted cashews, fried onions",
+        "short_description": "Rich, velvety slow-pounded wheat and meat porridge topped generously with pure ghee, crispy onions, and nuts.",
+        "why_famous": "Geographically Protected (GI tagged) Hyderabadi heritage delicacy famous especially around Old City and Ramadan evenings.",
+        "where_to_try": "Tolichowki, Charminar/Madina, Masab Tank, and Abids."
+      },
+      {
+        "name": "Irani Chai",
+        "wiki_title": "Irani chai",
+        "search_terms": ["Irani Chai", "Cafe"],
+        "category": "Traditional Milk Tea",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check cafe menu",
+        "main_ingredients": "Strong boiled black tea decoction blended with thick reduced mawa/sweetened milk and crushed cardamom",
+        "short_description": "Creamy, thick aromatic milk tea simmered slowly in copper vessels and poured steaming into small saucers.",
+        "why_famous": "Heart of Hyderabad's historic Irani cafe culture thriving for over a century across the city.",
+        "where_to_try": "Charminar cafes, Abids, Nampally, and Secunderabad heritage Irani cafes."
+      },
+      {
+        "name": "Osmania Biscuits",
+        "wiki_title": "Osmania biscuit",
+        "search_terms": ["Bakery", "Cafe"],
+        "category": "Bakery Cookie / Tea Snack",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check bakery rates",
+        "main_ingredients": "Refined flour, pure butter, milk solids, pinch of sea salt, powdered sugar, saffron/cardamom hint",
+        "short_description": "Soft yet crisp sweet-and-salty golden tea biscuits designed specifically to dunk into hot Irani Chai.",
+        "why_famous": "Named after the last Nizam of Hyderabad, crafted originally in Old City heritage bakeries.",
+        "where_to_try": "Charminar and Mozamjahi Market bakeries, Nampally, and Abids."
+      }
+    ]
+  },
+  "kolkata": {
+    "display_name": "Kolkata, West Bengal",
+    "state": "West Bengal",
+    "dishes": [
+      {
+        "name": "Kathi Roll",
+        "wiki_title": "Kati roll",
+        "search_terms": ["Roll", "Kathi"],
+        "category": "Iconic Street Wrap",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian (Paneer/Veg rolls also common)",
+        "approx_price": "Check street stall menu",
+        "main_ingredients": "Flaky lachha paratha, skewered spiced kebab or egg/paneer, pickled red onions, green chillies, lime juice",
+        "short_description": "Flaky crisp paratha griddled with egg and wrapped around charcoal-kissed kebabs, crunchy onions, and tangy lime.",
+        "why_famous": "Originated on Kolkata's Esplanade/New Market streets in the 1930s as the city's quintessential wrap.",
+        "where_to_try": "Park Street, Esplanade / New Market, Elgin Road, and Salt Lake."
+      },
+      {
+        "name": "Kolkata Biryani",
+        "wiki_title": "Kolkata biryani",
+        "search_terms": ["Biryani"],
+        "category": "Fragrant Potato-Style Biryani",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian",
+        "approx_price": "Check restaurant menu",
+        "main_ingredients": "Fragrant saffron basmati rice, spiced tender meat, golden whole boiled potato (alu), kewra water, rose essence",
+        "short_description": "Subtly aromatic floral biryani distinguished famously by a melt-in-mouth saffron-spiced golden potato.",
+        "why_famous": "Evolved from royal Awadhi kitchens in 19th-century Metiabruz, beloved for fragrant subtlety and iconic potato.",
+        "where_to_try": "Park Circus, New Market / Dharmatala, College Street, and Hatibagan."
+      },
+      {
+        "name": "Puchka",
+        "wiki_title": "Panipuri",
+        "search_terms": ["Chaat", "Snacks"],
+        "category": "Street Chaat Snack",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check street stall rates",
+        "main_ingredients": "Crisp wheat shells, spiced black chickpea-potato mash, tangy tamarind-gondhoraj lime spiced water, chilli",
+        "short_description": "Crisp hollow puri filled with spicy-tangy spiced potato mash and dipped into zesty tamarind water.",
+        "why_famous": "Kolkata's beloved regional version of pani puri famed for spiced mashed potato and fragrant gondhoraj lime.",
+        "where_to_try": "Vivekananda Park, Victoria Memorial approach, Dakshinapan, and Gariahat."
+      },
+      {
+        "name": "Mishti Doi",
+        "wiki_title": "Mishti doi",
+        "search_terms": ["Sweets"],
+        "category": "Traditional Fermented Dessert",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check sweet shop rates",
+        "main_ingredients": "Thickened reduced whole milk, caramelized jaggery (nolen gur) or sugar, live curd culture, earthen pot",
+        "short_description": "Creamy, caramelized pink-brown sweet yogurt set traditionally in porous earthen clay pots.",
+        "why_famous": "Signature Bengali dessert served across historic Kolkata sweet shops with rich earthen fragrance.",
+        "where_to_try": "Bagbazar, Bhawanipur, Shyambazar, and Esplanade heritage sweet makers."
+      },
+      {
+        "name": "Rasgulla (Roshogolla)",
+        "wiki_title": "Rasgulla",
+        "search_terms": ["Sweets"],
+        "category": "Traditional Syrupy Sweet",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check sweet shop rates",
+        "main_ingredients": "Freshly kneaded soft chhena (milk curd cheese) dumplings simmered in light aromatic sugar syrup",
+        "short_description": "Snow-white spongy milk-cheese dumplings bursting with light clear syrup.",
+        "why_famous": "Iconic 19th-century Kolkata culinary invention holding a West Bengal Geographical Indication (GI) tag.",
+        "where_to_try": "Bagbazar, Esplanade, Sovabazar, and Gariahat heritage mistanna bhandars."
+      }
+    ]
+  },
+  "bengaluru": {
+    "display_name": "Bengaluru, Karnataka",
+    "state": "Karnataka",
+    "dishes": [
+      {
+        "name": "Masala Dosa",
+        "wiki_title": "Masala dosa",
+        "search_terms": ["Dosa"],
+        "category": "Breakfast Tiffin",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check tiffin hall menu",
+        "main_ingredients": "Fermented rice & urad dal batter, spiced mashed potato, ghee/butter, red garlic chutney, coconut chutney",
+        "short_description": "Golden crisp crepe roasted in ghee and folded around seasoned potato palya with sambar and coconut chutney.",
+        "why_famous": "Bengaluru's historic darshini and tiffin-hall icon celebrated for rich roasted-ghee crispness.",
+        "where_to_try": "Lalbagh/Mavalli heritage tiffin halls, Basavanagudi, Malleswaram, and VV Puram."
+      },
+      {
+        "name": "Bisi Bele Bath",
+        "wiki_title": "Bisi bele bath",
+        "search_terms": ["Udupi", "Darshini", "Meals"],
+        "category": "Hot Rice & Lentil Meal",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check dining hall menu",
+        "main_ingredients": "Sona masoori rice, toor dal, tamarind, vegetables, bisi bele masala, cashews, ghee, khara boondi",
+        "short_description": "Aromatic hot one-pot Karnataka rice and lentil dish balanced with tamarind tang and crisp boondi.",
+        "why_famous": "Classic Karnataka comfort meal originating in royal kitchens and beloved in Bengaluru lunchrooms.",
+        "where_to_try": "Jayanagar, Gandhi Bazaar, and Malleswaram traditional vegetarian halls."
+      },
+      {
+        "name": "Ragi Mudde",
+        "wiki_title": "Ragi mudde",
+        "search_terms": ["Nati", "Meals", "Dosa"],
+        "category": "Traditional Staple Meal",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check local kitchen menu",
+        "main_ingredients": "Finger millet (ragi) flour, water, drop of ghee, paired with saaru/bassaru curry",
+        "short_description": "Nutritious steamed finger-millet dough balls traditionally dipped into flavorful Karnataka lentil or greens sambar.",
+        "why_famous": "Authentic old-Mysuru plateau staple revered across Bengaluru for nutrition and rustic flavor.",
+        "where_to_try": "Basavanagudi, Rajajinagar, and Gandhi Bazaar Karnataka kitchens."
+      },
+      {
+        "name": "Thatte Idli",
+        "wiki_title": "Idli",
+        "search_terms": ["Idli", "Tiffin"],
+        "category": "Steamed Breakfast Cake",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check tiffin menu",
+        "main_ingredients": "Fermented rice & urad dal batter steamed in wide flat plates, podi spice powder, butter, coconut chutney",
+        "short_description": "Soft, fluffy palm-sized plate-steamed idlis finished with melted butter and aromatic spice podi.",
+        "why_famous": "Named after the wide plates ('thatte') used near Bengaluru-Bidadi, beloved for ultra-airy texture.",
+        "where_to_try": "Malleswaram, Rajajinagar, Vijayanagar, and Jayanagar tiffin corners."
+      },
+      {
+        "name": "South Indian Filter Coffee",
+        "wiki_title": "Indian filter coffee",
+        "search_terms": ["Coffee", "Cafe"],
+        "category": "Traditional Beverage",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check coffee bar menu",
+        "main_ingredients": "Slow-brewed Chikmagalur coffee-chicory decoction, frothed hot whole milk, cane sugar",
+        "short_description": "Strong aromatic frothy coffee poured expertly between a traditional steel dabarah and tumbler.",
+        "why_famous": "Essential part of Bengaluru morning culture powering heritage darshinis and literary cafes.",
+        "where_to_try": "Lalbagh coffee counters, Malleswaram Brahmin coffee bars, and Indiranagar cafes."
+      }
+    ]
+  },
+  "chennai": {
+    "display_name": "Chennai, Tamil Nadu",
+    "state": "Tamil Nadu",
+    "dishes": [
+      {
+        "name": "Idli and Sambar",
+        "wiki_title": "Idli",
+        "search_terms": ["Idli", "Saravana", "Tiffin"],
+        "category": "Traditional Breakfast",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check tiffin hall menu",
+        "main_ingredients": "Fluffy steamed rice-lentil idlis, drumstick & shallot Tiffin Sambar, three fresh chutneys",
+        "short_description": "Pillowy hot steamed rice cakes soaked lightly in fragrant South Indian lentil-vegetable sambar.",
+        "why_famous": "Timeless morning soul food across Chennai's heritage Mylapore and Triplicane tiffin halls.",
+        "where_to_try": "Mylapore, Triplicane, T. Nagar, and Anna Nagar classic vegetarian halls."
+      },
+      {
+        "name": "Masala Dosa",
+        "wiki_title": "Masala dosa",
+        "search_terms": ["Dosa", "Tiffin"],
+        "category": "Crisp Breakfast Tiffin",
+        "speciality_type": "Popular Regional Dish",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check eatery menu",
+        "main_ingredients": "Thin fermented rice crepe, tempered potato masala, ghee, sambar, coconut and tomato chutneys",
+        "short_description": "Paper-thin golden roasted dosa filled with mustard-tempered potato curry and served crisp.",
+        "why_famous": "Cherished staple of Chennai vegetarian dining from neighborhood canteens to heritage brasseries.",
+        "where_to_try": "Mylapore, T. Nagar, Besant Nagar, and George Town."
+      },
+      {
+        "name": "Pongal (Ven Pongal)",
+        "wiki_title": "Pongal (dish)",
+        "search_terms": ["Pongal", "Tiffin"],
+        "category": "Comfort Breakfast Dish",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check tiffin menu",
+        "main_ingredients": "Soft rice and yellow moong dal simmered with cracked black pepper, cumin, ginger, cashews, and pure ghee",
+        "short_description": "Creamy savoury rice-lentil comfort bowl tempered with golden cashews, cumin, whole black pepper, and ghee.",
+        "why_famous": "Deeply rooted in Tamil heritage and celebrated daily on Chennai morning breakfast plates with medu vada.",
+        "where_to_try": "Mylapore heritage breakfast joints, Adyar, and Alwarpet."
+      },
+      {
+        "name": "Filter Coffee",
+        "wiki_title": "Indian filter coffee",
+        "search_terms": ["Coffee", "Cafe"],
+        "category": "Traditional Beverage",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check coffee stall menu",
+        "main_ingredients": "Brass-filter brewed dark roasted coffee decoction, creamy boiled milk, frothed to foam",
+        "short_description": "Iconic 'Degree Kaapi' served steaming hot in gleaming brass or stainless steel dabarah-tumbler sets.",
+        "why_famous": "Cultural hallmark of Chennai's Mylapore mornings, Carnatic music sabhas, and coastal walks.",
+        "where_to_try": "Mylapore Kapaleeshwarar temple lanes, T. Nagar, and Marina approaches."
+      }
+    ]
+  },
+  "manali": {
+    "display_name": "Manali, Himachal Pradesh",
+    "state": "Himachal Pradesh",
+    "dishes": [
+      {
+        "name": "Siddu",
+        "wiki_title": "Siddu (bread)",
+        "search_terms": ["Cafe", "Himachali"],
+        "category": "Traditional Steamed Bread",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check local dhaba menu",
+        "main_ingredients": "Fermented wheat flour, crushed walnuts or spiced black gram (urad dal), cumin, clarified butter (ghee)",
+        "short_description": "Pillow-soft steamed wheat bread stuffed with a savory nut or lentil filling, served hot with melted ghee.",
+        "why_famous": "A signature mountain comfort food across Kullu and Manali valleys.",
+        "where_to_try": "Old Manali local dhabas, Mall Road Himachali kitchens, and Vashisht eateries."
+      },
+      {
+        "name": "Himachali Dham",
+        "wiki_title": "Dham (food)",
+        "search_terms": ["Himachali", "Restaurant"],
+        "category": "Traditional Ceremonial Feast",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check restaurant menu",
+        "main_ingredients": "Red rice, madra (yogurt chickpea curry), rajma (red kidney beans), moong dal, sweet boondi/khatta",
+        "short_description": "A complete traditional festive meal served with slow-cooked lentils, spiced yogurt curries, and rice.",
+        "why_famous": "Showcases traditional Pahadi spice balances prepared during celebrations across Himachal Pradesh.",
+        "where_to_try": "Mall Road Manali Himachali kitchens and Kullu Valley restaurants."
+      },
+      {
+        "name": "Babru",
+        "wiki_title": "Kachori",
+        "search_terms": ["Cafe", "Bakery"],
+        "category": "Stuffed Flatbread / Snack",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check street stall menu",
+        "main_ingredients": "Whole wheat dough, soaked black gram (urad dal) paste, fennel, ginger, green chillies",
+        "short_description": "Crisp golden stuffed flatbread paired with tangy tamarind chutney.",
+        "why_famous": "Beloved tea-time mountain snack across Kullu and Manali neighborhoods.",
+        "where_to_try": "Model Town snack stalls and Mall Road tea counters."
+      },
+      {
+        "name": "Chana Madra",
+        "wiki_title": "Madra",
+        "search_terms": ["Restaurant"],
+        "category": "Curried Main Course",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check restaurant menu",
+        "main_ingredients": "White chickpeas (kabuli chana), beaten yogurt, ghee, cardamom, cloves, cinnamon",
+        "short_description": "Creamy slow-simmered chickpea curry infused with aromatic whole spices and tangy yogurt.",
+        "why_famous": "Centerpiece dish of Himachal Pradesh's Dham feast.",
+        "where_to_try": "Himachali thali eateries around Mall Road Manali."
+      },
+      {
+        "name": "Himalayan Trout Fish",
+        "wiki_title": "Rainbow trout",
+        "search_terms": ["Trout", "Cafe"],
+        "category": "River Fish Specialty",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian",
+        "approx_price": "Check riverside cafe menu",
+        "main_ingredients": "Fresh Beas river rainbow trout, butter, garlic, lemon, mountain herbs",
+        "short_description": "Delicately pan-grilled fresh Himalayan trout seasoned lightly to preserve clean river flavor.",
+        "why_famous": "Sourced from cold Kullu-Manali Himalayan trout waters along the Beas Valley.",
+        "where_to_try": "Old Manali riverside cafes and Naggar Road eateries."
+      }
+    ]
+  },
+  "goa": {
+    "display_name": "Goa",
+    "state": "Goa",
+    "dishes": [
+      {
+        "name": "Goan Fish Curry (Xit Kodi)",
+        "wiki_title": "Goan cuisine",
+        "search_terms": ["Seafood", "Restaurant"],
+        "category": "Main Course Curry",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian",
+        "approx_price": "Check eatery menu",
+        "main_ingredients": "Kingfish/pomfret, grated coconut, Kashmiri chillies, kokum, turmeric, tamarind",
+        "short_description": "Tangy coconut-based seafood curry served over steamed Goan rice.",
+        "why_famous": "Iconic daily coastal staple combining Konkani coconut milk with kokum sourness.",
+        "where_to_try": "Panaji family kitchens, Baga and Calangute beach shacks, and Mapusa."
+      },
+      {
+        "name": "Bebinca",
+        "wiki_title": "Bebinca",
+        "search_terms": ["Bakery", "Cafe"],
+        "category": "Traditional Layered Dessert",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian",
+        "approx_price": "Check bakery rates",
+        "main_ingredients": "Coconut milk, egg yolks, sugar, clarified butter (ghee), flour, nutmeg",
+        "short_description": "Slow-baked multi-layered pudding with caramelized coconut aroma.",
+        "why_famous": "Celebrated Indo-Portuguese Goan festive dessert famed across India.",
+        "where_to_try": "Fontainhas heritage bakeries in Panaji and Margao confectioneries."
+      },
+      {
+        "name": "Prawn Balchao",
+        "wiki_title": "Balchão",
+        "search_terms": ["Restaurant", "Seafood"],
+        "category": "Spiced Seafood Dish",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian",
+        "approx_price": "Check restaurant menu",
+        "main_ingredients": "Coastal prawns, toddy vinegar, red chillies, ginger, garlic, curry leaves",
+        "short_description": "Tangy pickled-style prawn dish cooked in caramelized spices and palm vinegar.",
+        "why_famous": "Showcases Goa's historic coastal spice-pickling technique.",
+        "where_to_try": "Panaji Konkani restaurants and Old Goa dining spots."
+      },
+      {
+        "name": "Chicken Cafreal",
+        "wiki_title": "Cafreal",
+        "search_terms": ["Restaurant"],
+        "category": "Herb-Marinated Specialty",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian",
+        "approx_price": "Check restaurant menu",
+        "main_ingredients": "Chicken, coriander leaves, mint, green chillies, vinegar, cinnamon, cloves",
+        "short_description": "Fragrant green-spiced pan-roasted chicken served with Goan poee bread.",
+        "why_famous": "Beloved Goan-Portuguese heritage dish prized for fresh coriander marinade.",
+        "where_to_try": "Panaji tavernas, Anjuna cafes, and South Goa kitchens."
+      },
+      {
+        "name": "Ros Omelette",
+        "wiki_title": "Ros omelette",
+        "search_terms": ["Cafe", "Snacks"],
+        "category": "Goan Street Food",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian",
+        "approx_price": "Check street cart menu",
+        "main_ingredients": "Masala egg omelette, hot coconut chicken/xacuti gravy, crusty Goan pao",
+        "short_description": "Street-side folded omelette drenched in spiced Goan gravy with fresh bread.",
+        "why_famous": "Goa's quintessential evening street snack enjoyed across Panaji and Mapusa.",
+        "where_to_try": "Panaji Miramar carts, Mapusa market evening stalls, and Margao."
+      }
+    ]
+  },
+  "mysuru": {
+    "display_name": "Mysuru, Karnataka",
+    "state": "Karnataka",
+    "dishes": [
+      {
+        "name": "Mysore Pak",
+        "wiki_title": "Mysore pak",
+        "search_terms": ["Sweets", "Bakery"],
+        "category": "Heritage Royal Sweet",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check sweet shop rates",
+        "main_ingredients": "Chickpea flour (besan), pure ghee, granulated sugar",
+        "short_description": "Velvety golden gram-flour and ghee sweet carrying Mysuru's own name worldwide.",
+        "why_famous": "Created inside the royal kitchens of Mysore Palace during the Wadiyar reign.",
+        "where_to_try": "Sayyaji Rao Road heritage sweet makers and Devaraja Market."
+      },
+      {
+        "name": "Mysore Masala Dosa",
+        "wiki_title": "Masala dosa",
+        "search_terms": ["Dosa", "Mylari"],
+        "category": "Breakfast Tiffin",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check tiffin house menu",
+        "main_ingredients": "Crispy rice-lentil dosa, red garlic-chilli chutney smear, butter, potato masala",
+        "short_description": "Thick crisp dosa lined with spicy red chutney and melted butter around potato masala.",
+        "why_famous": "Mysuru's famous culinary export distinguished by its red chutney paste.",
+        "where_to_try": "Nazarbad heritage dosa houses and Agrahara tiffin corners."
+      },
+      {
+        "name": "Maddur Vada",
+        "wiki_title": "Maddur vada",
+        "search_terms": ["Snacks", "Tiffin"],
+        "category": "Crispy Tea-Time Snack",
+        "speciality_type": "Popular Regional Dish",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check snack stall menu",
+        "main_ingredients": "Rice flour, semolina, sliced onions, curry leaves, green chillies, peanuts",
+        "short_description": "Crisp flat golden onion-spiced fritter studded with curry leaves.",
+        "why_famous": "Beloved Old Mysuru highway and tea-time crunchy delicacy.",
+        "where_to_try": "Devaraja Market snack stalls and Mysuru tiffin spots."
+      }
+    ]
+  },
+  "jaipur": {
+    "display_name": "Jaipur, Rajasthan",
+    "state": "Rajasthan",
+    "dishes": [
+      {
+        "name": "Dal Baati Churma",
+        "wiki_title": "Dal baati",
+        "search_terms": ["Thali", "Rajasthani"],
+        "category": "Royal Platter Meal",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check dining hall menu",
+        "main_ingredients": "Baked wheat balls (baati), panchmal five-lentil dal, sweetened churma, ghee",
+        "short_description": "Crisp baked wheat dumplings crushed into spiced mixed lentils and ghee beside sweet churma.",
+        "why_famous": "Culinary emblem of Rajasthani heritage dining in Jaipur.",
+        "where_to_try": "Johari Bazaar, MI Road traditional dining halls, and Tonk Road."
+      },
+      {
+        "name": "Pyaaz Kachori",
+        "wiki_title": "Pyaaz kachori",
+        "search_terms": ["Sweets", "Kachori"],
+        "category": "Breakfast Street Snack",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check snack counter rates",
+        "main_ingredients": "Flaky pastry shell, spiced onion-potato masala, fennel, coriander seeds",
+        "short_description": "Puffed golden pastry stuffed with spiced onion filling and tamarind chutney.",
+        "why_famous": "Jaipur's iconic morning street snack queued daily along MI Road.",
+        "where_to_try": "MI Road heritage sweet shops and Johari Bazaar counters."
+      },
+      {
+        "name": "Ghevar",
+        "wiki_title": "Ghevar",
+        "search_terms": ["Sweets"],
+        "category": "Traditional Honeycomb Sweet",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check sweet shop rates",
+        "main_ingredients": "Flour, ghee, saffron sugar syrup, cardamom, thickened rabri",
+        "short_description": "Disc-shaped crisp honeycomb sweet soaked in saffron syrup.",
+        "why_famous": "Jaipur's celebratory Teej and Gangaur festival specialty.",
+        "where_to_try": "Johari Bazaar and Tripolia Bazaar traditional halwais."
+      }
+    ]
+  },
+  "kochi": {
+    "display_name": "Kochi, Kerala",
+    "state": "Kerala",
+    "dishes": [
+      {
+        "name": "Appam & Stew",
+        "wiki_title": "Appam",
+        "search_terms": ["Cafe", "Kerala"],
+        "category": "Coastal Breakfast",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check cafe menu",
+        "main_ingredients": "Fermented rice & coconut milk batter, creamy coconut stew, curry leaves",
+        "short_description": "Lacy crisp-edged rice pancakes paired with mild coconut milk stew.",
+        "why_famous": "Beloved morning staple across Fort Kochi and Ernakulam kitchens.",
+        "where_to_try": "Fort Kochi cafes and Ernakulam Broadway eateries."
+      }
+    ]
+  },
+  "munnar": {
+    "display_name": "Munnar, Kerala",
+    "state": "Kerala",
+    "dishes": [
+      {
+        "name": "Puttu & Kadala Curry",
+        "wiki_title": "Puttu",
+        "search_terms": ["Restaurant", "Tea"],
+        "category": "Mountain Breakfast",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check eatery menu",
+        "main_ingredients": "Steamed rice flour, grated coconut, black chickpea masala curry",
+        "short_description": "Warm steamed coconut-layered rice cylinders paired with spiced black chickpea curry.",
+        "why_famous": "Classic Kerala high-range breakfast enjoyed amidst misty tea hills.",
+        "where_to_try": "Munnar town eateries and Chinnakanal."
+      }
+    ]
+  }
+}

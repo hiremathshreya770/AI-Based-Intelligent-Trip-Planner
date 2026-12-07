@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route Finder &amp; Interactive Map - AI-Based Intelligent Trip Planner</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% include '_navbar.html' %}
+
+    <main class="map-section">
+        <div class="container">
+            <div class="rec-page-header">
+                <div>
+                    <span class="section-tag">Route Finder &amp; Interactive Navigation</span>
+                    <h1>{{ trip.origin or route_result.origin_name or 'Origin' }} &rarr; {{ route_result.destination_name or trip.destination }}</h1>
+                    <p class="rec-subtitle">
+                        Calculated route for <strong>{{ user_name }}</strong> via <strong>{{ route_result.transport_label }}</strong> &middot; {{ route_result.map_provider }}.
+                    </p>
+                </div>
+                <div class="rec-header-actions">
+                    <a href="{{ url_for('itinerary') }}" class="btn btn-primary btn-sm">Complete Trip Results</a>
+                    <a href="{{ url_for('create_trip') }}" class="btn btn-outline btn-sm">Modify Preferences</a>
+                </div>
+            </div>
+
+            <!-- Route Overview Card -->
+            <article class="route-feature-card">
+                <div class="route-card-metrics">
+                    <div class="summary-chip">
+                        <span class="chip-label">From Location</span>
+                        <span class="chip-value">{{ route_result.origin or trip.origin or 'Not specified' }}</span>
+                    </div>
+                    <div class="summary-chip">
+                        <span class="chip-label">To Destination</span>
+                        <span class="chip-value">{{ route_result.destination or trip.destination }}</span>
+                    </div>
+                    <div class="summary-chip">
+                        <span class="chip-label">Transport Mode</span>
+                        <span class="chip-value">{{ route_result.transport_label }} ({{ route_result.travel_mode }})</span>
+                    </div>
+                    <div class="summary-chip">
+                        <span class="chip-label">Total Distance</span>
+                        <span class="chip-value">{{ (route_result.distance_km ~ ' km') if route_result.distance_km is not none else 'Unavailable' }}</span>
+                    </div>
+                    <div class="summary-chip">
+                        <span class="chip-label">Estimated Travel Time</span>
+                        <span class="chip-value">{{ route_result.duration or 'Unavailable' }}</span>
+                    </div>
+                </div>
+
+                {% if route_result.mode_note %}
+                    <div class="alert alert-info" role="status">{{ route_result.mode_note }}</div>
+                {% endif %}
+
+                {% if not route_result.route_available %}
+                    <div class="alert alert-warn" role="status">
+                        <strong>Route Information Unavailable:</strong> {{ route_result.error_message or 'Route information is currently unavailable.' }}
+                    </div>
+                {% endif %}
+
+                <div class="route-card-actions">
+                    {% if not route_result.road_directions_omitted and route_result.steps %}
+                        <button type="button" id="toggle-corridor-steps-btn" class="btn btn-primary btn-sm">
+                            Get Directions ({{ route_result.steps | length }} steps)
+                        </button>
+                    {% endif %}
+                    {% if route_result.external_map_url %}
+                        <a href="{{ route_result.external_map_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                            Open Route in Google Maps
+                        </a>
+                    {% endif %}
+                    <button
+                        type="button"
+                        class="btn btn-cab btn-sm open-cab-modal-btn"
+                        data-pickup="{{ route_result.origin_name or trip.origin or '' }}"
+                        data-dropoff="{{ route_result.destination_name or trip.destination }}"
+                        data-uber-url="{{ route_result.cab_booking.uber_url if route_result.cab_booking else '#' }}"
+                        data-ola-url="{{ route_result.cab_booking.ola_url if route_result.cab_booking else '#' }}"
+                        data-gmap-url="{{ route_result.cab_booking.google_maps_url if route_result.cab_booking else '#' }}"
+                    >
+                        Book a Cab
+                    </button>
+                    <button type="button" id="reset-map-corridor-btn" class="btn btn-outline btn-sm" hidden>
+                        Show Full Trip Corridor
+                    </button>
+                    <span class="attribution-badge">Powered by Google Maps / OpenStreetMap</span>
+                </div>
+
+                <div class="interactive-map-shell">
+                    <div id="interactive-route-map" class="leaflet-map-box" aria-label="Interactive travel route map"></div>
+                    {% if route_result.svg_points %}
+                        <div id="fallback-svg-map" class="route-svg-wrapper" hidden>
+                            <svg class="route-svg" viewBox="0 0 680 300" role="img" aria-label="Route preview diagram">
+                                {% if route_result.svg_polyline %}
+                                    <polyline fill="none" stroke="#0284c7" stroke-width="3.5" points="{{ route_result.svg_polyline }}" />
+                                {% endif %}
+                                {% for pt in route_result.svg_points %}
+                                    {% set fill_color = '#0f766e' if pt.role == 'origin' else ('#d97706' if pt.role == 'suggested_stop' else '#0284c7') %}
+                                    <circle cx="{{ pt.x }}" cy="{{ pt.y }}" r="13" fill="{{ fill_color }}" stroke="#ffffff" stroke-width="3"></circle>
+                                    <text x="{{ pt.x }}" y="{{ pt.y + 4 }}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">{{ pt.step }}</text>
+                                    <text x="{{ pt.x }}" y="{{ pt.y - 19 }}" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="600">{{ pt.name[:22] }}</text>
+                                {% endfor %}
+                            </svg>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if route_result.suggested_stops %}
+                    <div class="corridor-stops-strip">
+                        <strong>Suggested Corridor Stops:</strong>
+                        {% for s in route_result.suggested_stops %}
+                            <span class="stop-type-badge">{{ s.display_name }} (~{{ s.approx_distance_from_origin_km }} km)</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if not route_result.road_directions_omitted and route_result.steps %}
+                    <div id="corridor-steps-panel" class="directions-steps-panel" hidden>
+                        <div class="panel-header">
+                            <h3>Step-by-Step Directions: {{ route_result.origin_name }} &rarr; {{ route_result.destination_name }}</h3>
+                            <span class="panel-badge">{{ route_result.steps | length }} steps</span>
+                        </div>
+                        <ol class="directions-steps-list">
+                            {% for st in route_result.steps %}
+                                <li>
+                                    <span class="step-idx">{{ st.step_number }}</span>
+                                    <span class="step-instr">{{ st.instruction }}</span>
+                                    <span class="step-dist">{{ st.distance_text }}{% if st.duration_text %} &middot; {{ st.duration_text }}{% endif %}</span>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </div>
+                {% endif %}
+            </article>
+
+            {% if route_result.attraction_legs %}
+                <section class="attraction-legs-section" aria-label="Consecutive tourist attraction directions">
+                    <div class="forecast-section-header">
+                        <div>
+                            <span class="section-tag">Sightseeing Route</span>
+                            <h2>Consecutive Directions to Tourist Attractions ({{ route_result.destination_name }})</h2>
+                        </div>
+                        <span class="panel-badge">{{ route_result.attraction_legs | length }} legs</span>
+                    </div>
+
+                    <div class="attraction-legs-grid">
+                        {% for leg in route_result.attraction_legs %}
+                            <article class="attraction-leg-card">
+                                <div class="leg-card-header">
+                                    <div>
+                                        <span class="forecast-day-tag">Stop {{ leg.leg_number }}</span>
+                                        <h3>{{ leg.from_name }} &rarr; {{ leg.to_name }}</h3>
+                                        <p class="meta-muted">{{ leg.to_category }} &middot; Mode: {{ leg.transport_mode }}</p>
+                                    </div>
+                                    {% if leg.available %}
+                                        <span class="leg-metric-pill">{{ leg.distance_km }} km &middot; {{ leg.duration }}</span>
+                                    {% else %}
+                                        <span class="pill-avoid weather-status-pill">Unavailable</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="leg-kv-row">
+                                    <span><strong>Distance from previous:</strong> {{ (leg.distance_km ~ ' km') if leg.distance_km is not none else 'Unavailable' }}</span>
+                                    <span><strong>Travel time:</strong> {{ leg.duration or 'Unavailable' }}</span>
+                                    <span><strong>Mode:</strong> {{ leg.transport_mode }}</span>
+                                </div>
+
+                                <div class="leg-actions-row">
+                                    <button type="button" class="btn btn-primary btn-sm focus-leg-btn" data-leg-index="{{ loop.index0 }}">Get Directions</button>
+                                    <a href="{{ leg.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open in Google Maps</a>
+                                    <button
+                                        type="button"
+                                        class="btn btn-cab btn-sm open-cab-modal-btn"
+                                        data-pickup="{{ leg.from_name }}"
+                                        data-dropoff="{{ leg.to_name }}"
+                                        data-uber-url="{{ leg.cab_links.uber_url }}"
+                                        data-ola-url="{{ leg.cab_links.ola_url }}"
+                                        data-gmap-url="{{ leg.cab_links.google_maps_url }}"
+                                    >
+                                        Book a Cab
+                                    </button>
+                                </div>
+
+                                <div id="leg-steps-{{ loop.index0 }}" class="leg-steps-drawer" hidden>
+                                    {% if leg.steps %}
+                                        <ol class="directions-steps-list">
+                                            {% for st in leg.steps %}
+                                                <li>
+                                                    <span class="step-idx">{{ st.step_number }}</span>
+                                                    <span class="step-instr">{{ st.instruction }}</span>
+                                                    <span class="step-dist">{{ st.distance_text }}</span>
+                                                </li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% else %}
+                                        <p class="meta-muted">{{ leg.error_message or 'Use Open in Google Maps for live turn-by-turn navigation.' }}</p>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+
+            <div class="rec-footer-cta">
+                <a href="{{ url_for('itinerary') }}" class="btn btn-primary">Complete Results &amp; Itinerary</a>
+                <a href="{{ url_for('weather') }}" class="btn btn-outline">Weather Forecast</a>
+                <a href="{{ url_for('budget') }}" class="btn btn-outline">Budget Summary</a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+            </div>
+        </div>
+    </main>
+
+    <script type="application/json" id="route-map-data">{{
+        {
+            "origin_name": route_result.origin_name,
+            "destination_name": route_result.destination_name,
+            "origin_coords": route_result.origin_coords,
+            "destination_coords": route_result.destination_coords,
+            "route_coordinates": route_result.route_coordinates or [],
+            "suggested_stops": route_result.suggested_stops or [],
+            "attraction_legs": route_result.attraction_legs or [],
+            "recommendations": [],
+            "cab_booking": route_result.cab_booking or {}
+        } | tojson
+    }}</script>
+
+    {% include '_cab_modal.html' %}
+
+    <footer class="footer">
+        <div class="container footer-container">
+            <p class="footer-brand">AI-Based Intelligent Trip Planner &copy; 2026 &middot; Powered by Google Maps / OpenStreetMap</p>
+            <div class="footer-links">
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('explore_places') }}">Explore Places</a>
+                <a href="{{ url_for('home') }}#about">About</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!-- Shared Navigation Bar -->
+<header class="navbar">
+    <div class="container nav-container">
+        <a href="{{ url_for('home') }}" class="logo">
+            <span class="logo-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+                </svg>
+            </span>
+            <span>AI Trip Planner</span>
+        </a>
+
+        <!-- Mobile Menu Toggle Button -->
+        <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <!-- Clean Navigation Links -->
+        <nav id="nav-menu" class="nav-menu" aria-label="Main navigation">
+            <ul class="nav-links">
+                <li><a href="{{ url_for('home') }}" class="nav-link">Home</a></li>
+                <li><a href="{{ url_for('create_trip') }}" class="nav-link">Plan a Trip</a></li>
+                <li><a href="{{ url_for('my_trips') }}" class="nav-link">My Trips</a></li>
+                <li><a href="{{ url_for('explore_places') }}" class="nav-link">Explore Places</a></li>
+                <li><a href="{{ url_for('weather') }}" class="nav-link">Weather</a></li>
+                <li><a href="{{ url_for('home') }}#about" class="nav-link">About</a></li>
+            </ul>
+
+            <div class="nav-auth-actions">
+                {% if session.get('user_id') %}
+                    <a href="{{ url_for('dashboard') }}" class="nav-profile-pill" title="Open Dashboard">
+                        <span class="profile-avatar" aria-hidden="true">{{ (session.get('user_name') or 'T')[0] | upper }}</span>
+                        <span>{{ session.get('user_name', 'Profile') }}</span>
+                    </a>
+                    <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Login</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Sign Up</a>
+                {% endif %}
+            </div>
+        </nav>
+    </div>
+</header>
+
+<!-- Shared Loading Indicator Overlay -->
+<div id="loading-overlay" class="loading-overlay" hidden>
+    <div class="loading-box" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p id="loading-text">Loading...</p>
+    </div>
+</div>

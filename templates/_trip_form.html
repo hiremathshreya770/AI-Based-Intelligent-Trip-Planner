@@ -1,0 +1,211 @@
+<!-- Shared FROM -> TO Trip Creation / Edit Form -->
+<div id="trip-client-error" class="alert alert-error" role="alert" hidden></div>
+
+<form
+    id="create-trip-form"
+    class="trip-form"
+    method="POST"
+    action="{{ form_action }}"
+    data-loading-message="{{ loading_message or 'Computing route, distance, weather, and complete trip budget...' }}"
+    data-default-car-mileage="{{ default_car_mileage }}"
+    data-default-bike-mileage="{{ default_bike_mileage }}"
+    data-default-fuel-price="{{ default_fuel_price }}"
+    novalidate
+>
+    <!-- 1 & 2. FROM PLACE & TO DESTINATION -->
+    <div class="form-row">
+        <div class="form-group">
+            <label for="origin">FROM PLACE / STARTING LOCATION <span class="required">*</span></label>
+            <div class="destination-autocomplete-group">
+                <input
+                    type="text"
+                    id="origin"
+                    name="origin"
+                    list="india-places-list"
+                    value="{{ form_values.origin }}"
+                    placeholder="e.g., Bengaluru, Karnataka"
+                    autocomplete="off"
+                    maxlength="100"
+                    required
+                >
+                <div id="origin-suggestions" class="autocomplete-dropdown" role="listbox" aria-label="Matching Indian starting locations" hidden></div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="destination">TO DESTINATION <span class="required">*</span></label>
+            <div class="destination-autocomplete-group">
+                <input
+                    type="text"
+                    id="destination"
+                    name="destination"
+                    list="india-places-list"
+                    value="{{ form_values.destination }}"
+                    placeholder="e.g., Goa, India"
+                    autocomplete="off"
+                    maxlength="100"
+                    required
+                >
+                <div id="destination-suggestions" class="autocomplete-dropdown" role="listbox" aria-label="Matching Indian destination places" hidden></div>
+            </div>
+        </div>
+    </div>
+
+    <datalist id="india-places-list">
+        {% for p in india_places %}
+            <option value="{{ p.display_name }}">{{ p.place_type }} &middot; {{ p.tourism_category }}</option>
+        {% endfor %}
+    </datalist>
+    <p class="field-hint">Search and select Indian cities, towns, or tourist destinations. Origin and destination must be distinct.</p>
+
+    <!-- 3 & 4. START DATE & END DATE -->
+    <div class="form-row">
+        <div class="form-group">
+            <label for="start_date">Start Date <span class="required">*</span></label>
+            <input
+                type="date"
+                id="start_date"
+                name="start_date"
+                value="{{ form_values.start_date }}"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="end_date">End Date <span class="required">*</span></label>
+            <input
+                type="date"
+                id="end_date"
+                name="end_date"
+                value="{{ form_values.end_date }}"
+                required
+            >
+        </div>
+    </div>
+
+    <!-- 5 & 6. NUMBER OF TRAVELLERS & TOTAL BUDGET -->
+    <div class="form-row">
+        <div class="form-group">
+            <label for="travellers">Number of Travellers <span class="required">*</span></label>
+            <input
+                type="number"
+                id="travellers"
+                name="travellers"
+                value="{{ form_values.travellers }}"
+                min="1"
+                step="1"
+                placeholder="e.g., 2"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="budget">Total Budget (₹) <span class="required">*</span></label>
+            <div class="input-with-prefix">
+                <span class="input-prefix" aria-hidden="true">₹</span>
+                <input
+                    type="number"
+                    id="budget"
+                    name="budget"
+                    value="{{ form_values.budget }}"
+                    min="1"
+                    step="any"
+                    placeholder="e.g., 25000"
+                    required
+                >
+            </div>
+        </div>
+    </div>
+
+    <!-- 7 & 9. TRANSPORT MODE & ACCOMMODATION PREFERENCE -->
+    <div class="form-row">
+        <div class="form-group">
+            <label for="transport">Transport Mode <span class="required">*</span></label>
+            <select id="transport" name="transport" required>
+                <option value="">Select transport mode</option>
+                {% for option in transport_options %}
+                    <option value="{{ option }}" {% if form_values.transport == option %}selected{% endif %}>
+                        {{ option }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="accommodation">Accommodation Preference <span class="required">*</span></label>
+            <select id="accommodation" name="accommodation" required>
+                <option value="">Select accommodation</option>
+                {% for option in accommodation_options %}
+                    <option value="{{ option }}" {% if form_values.accommodation == option %}selected{% endif %}>
+                        {{ option }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- Vehicle Mileage & Fuel Price (Route-Distance Fuel Calculation for Car / Bike) -->
+    <div id="fuel-inputs-row" class="form-row fuel-inputs-panel" {% if form_values.transport not in ['Car', 'Bike', 'Bike / Two Wheeler', 'Two Wheeler'] %}hidden{% endif %}>
+        <div class="form-group">
+            <label for="vehicle_mileage">Vehicle Mileage (km per litre)</label>
+            <input
+                type="number"
+                id="vehicle_mileage"
+                name="vehicle_mileage"
+                value="{{ form_values.vehicle_mileage or '' }}"
+                min="1"
+                max="200"
+                step="0.5"
+                placeholder="Car: {{ default_car_mileage }} km/L, Bike: {{ default_bike_mileage }} km/L"
+            >
+            <p class="field-hint">Used for (Route Distance ÷ Mileage) &times; Fuel Price. Defaults cleanly if blank.</p>
+        </div>
+
+        <div class="form-group">
+            <label for="fuel_price">Fuel Price per Litre (₹)</label>
+            <div class="input-with-prefix">
+                <span class="input-prefix" aria-hidden="true">₹</span>
+                <input
+                    type="number"
+                    id="fuel_price"
+                    name="fuel_price"
+                    value="{{ form_values.fuel_price or default_fuel_price }}"
+                    min="1"
+                    max="500"
+                    step="0.5"
+                    placeholder="e.g., {{ default_fuel_price }}"
+                >
+            </div>
+            <p class="field-hint">Configurable default fuel rate (₹{{ default_fuel_price }}/L).</p>
+        </div>
+    </div>
+
+    <!-- 8. TRAVEL INTERESTS -->
+    <fieldset class="form-fieldset">
+        <legend>Travel Interests <span class="required">*</span> <span class="legend-hint">(Select one or more)</span></legend>
+        <div class="interest-grid">
+            {% for interest in interests_options %}
+                <label class="interest-option">
+                    <input
+                        type="checkbox"
+                        name="interests"
+                        value="{{ interest }}"
+                        {% if interest in form_values.interests or (interest == 'Historical Places' and 'History' in form_values.interests) %}checked{% endif %}
+                    >
+                    <span>{{ interest }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+            {% if editing_trip %}Save Changes &amp; Update Trip{% else %}Find Route &amp; Build My Trip{% endif %}
+        </button>
+        {% if editing_trip %}
+            <a href="{{ url_for('my_trips') }}" class="btn btn-outline">Cancel</a>
+        {% elif show_back_dashboard %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+        {% endif %}
+    </div>
+</form>
