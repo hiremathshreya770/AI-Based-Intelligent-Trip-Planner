@@ -31,7 +31,7 @@
       },
       {
         "name": "Bombay Sandwich",
-        "wiki_title": "Club sandwich",
+        "wiki_title": "File:Grilled Vegetable Sandwich.jpg",
         "search_terms": ["Sandwich"],
         "category": "Street Toast / Sandwich",
         "speciality_type": "Local Speciality",
@@ -76,7 +76,7 @@
       },
       {
         "name": "Khandvi",
-        "wiki_title": "Khandvi",
+        "wiki_title": "Khandvi (food)",
         "search_terms": ["Farsan", "Khaman"],
         "category": "Delicate Savoury Rolls",
         "speciality_type": "Local Speciality",
@@ -102,7 +102,7 @@
       },
       {
         "name": "Fafda and Jalebi",
-        "wiki_title": "Fafda",
+        "wiki_title": "File:Fafda.JPG",
         "search_terms": ["Fafda", "Jalebi", "Farsan"],
         "category": "Crisp Breakfast Pairing",
         "speciality_type": "Local Speciality",
@@ -314,6 +314,19 @@
         "where_to_try": "Malleswaram, Rajajinagar, Vijayanagar, and Jayanagar tiffin corners."
       },
       {
+        "name": "Medu Vada",
+        "wiki_title": "Medu vada",
+        "search_terms": ["Vada", "Darshini", "Tiffin"],
+        "category": "Crispy Breakfast Fritter",
+        "speciality_type": "Popular Regional Dish",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check darshini / tiffin menu",
+        "main_ingredients": "Black gram (urad dal) batter, curry leaves, black pepper, ginger, coconut chutney, hot sambar",
+        "short_description": "Golden crunchy ring-shaped lentil fritters with a fluffy interior, served hot beside spicy sambar and coconut chutney.",
+        "why_famous": "Classic Bengaluru morning pairing served alongside Idli and Masala Dosa across heritage darshinis and tiffin rooms.",
+        "where_to_try": "Basavanagudi, Malleswaram, Lalbagh Road darshinis, and Indiranagar tiffin counters."
+      },
+      {
         "name": "South Indian Filter Coffee",
         "wiki_title": "Indian filter coffee",
         "search_terms": ["Coffee", "Cafe"],
@@ -392,7 +405,7 @@
     "dishes": [
       {
         "name": "Siddu",
-        "wiki_title": "Siddu (bread)",
+        "wiki_title": "File:Kullvi Siddu (Himachal Pradesh).jpg",
         "search_terms": ["Cafe", "Himachali"],
         "category": "Traditional Steamed Bread",
         "speciality_type": "Local Speciality",
@@ -405,7 +418,7 @@
       },
       {
         "name": "Himachali Dham",
-        "wiki_title": "Dham (food)",
+        "wiki_title": "File:Dham2.jpg",
         "search_terms": ["Himachali", "Restaurant"],
         "category": "Traditional Ceremonial Feast",
         "speciality_type": "Local Speciality",
@@ -431,7 +444,7 @@
       },
       {
         "name": "Chana Madra",
-        "wiki_title": "Madra",
+        "wiki_title": "File:White Chana Madra.jpg",
         "search_terms": ["Restaurant"],
         "category": "Curried Main Course",
         "speciality_type": "Local Speciality",
@@ -463,7 +476,7 @@
     "dishes": [
       {
         "name": "Goan Fish Curry (Xit Kodi)",
-        "wiki_title": "Goan cuisine",
+        "wiki_title": "File:Goan typical meal -- fish, curry and rice.jpg",
         "search_terms": ["Seafood", "Restaurant"],
         "category": "Main Course Curry",
         "speciality_type": "Local Speciality",
@@ -570,6 +583,19 @@
         "short_description": "Crisp flat golden onion-spiced fritter studded with curry leaves.",
         "why_famous": "Beloved Old Mysuru highway and tea-time crunchy delicacy.",
         "where_to_try": "Devaraja Market snack stalls and Mysuru tiffin spots."
+      },
+      {
+        "name": "Bisi Bele Bath",
+        "wiki_title": "Bisi bele bath",
+        "search_terms": ["Bisi Bele Bath", "Karnataka Meals", "Tiffin"],
+        "category": "Hot Lentil & Rice Dish",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check local hotel / tiffin menu",
+        "main_ingredients": "Rice, toor dal, tamarind extract, Mysore palace spice blend (bisi bele powder), seasonal vegetables, ghee, khara boondi",
+        "short_description": "Fragrant royal Mysuru rice-and-lentil comfort dish slow-simmered in spices and topped with crispy boondi.",
+        "why_famous": "Originated in the royal kitchens of the Mysore Palace and remains one of Karnataka's most iconic meals.",
+        "where_to_try": "Sayyaji Rao Road, Devaraja Market, Gokulam, and traditional Mysuru tiffin houses."
       }
     ]
   },
@@ -592,7 +618,7 @@
       },
       {
         "name": "Pyaaz Kachori",
-        "wiki_title": "Pyaaz kachori",
+        "wiki_title": "File:Jodhpuri Kanda(Pyaaz) Kachori with tamarind chutney.jpg",
         "search_terms": ["Sweets", "Kachori"],
         "category": "Breakfast Street Snack",
         "speciality_type": "Local Speciality",
@@ -653,6 +679,64 @@
         "short_description": "Warm steamed coconut-layered rice cylinders paired with spiced black chickpea curry.",
         "why_famous": "Classic Kerala high-range breakfast enjoyed amidst misty tea hills.",
         "where_to_try": "Munnar town eateries and Chinnakanal."
+      }
+    ]
+  },
+  "delhi": {
+    "display_name": "Delhi / New Delhi",
+    "state": "Delhi",
+    "dishes": [
+      {
+        "name": "Chole Bhature",
+        "wiki_title": "Chole bhature",
+        "search_terms": ["Chole Bhature", "Haldiram", "Punjabi"],
+        "category": "Iconic Breakfast & Street Meal",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check local eatery menu",
+        "main_ingredients": "Spiced chickpeas cooked with black tea and pomegranate seeds, puffed fermented-flour bhature bread, pickled onion and green chilli",
+        "short_description": "Fluffy golden fried bhaturas served beside dark, tangy, aromatic chickpea masala and spiced pickles.",
+        "why_famous": "Delhi's quintessential weekend breakfast and street staple perfected in Paharganj, Karol Bagh, and Chandni Chowk.",
+        "where_to_try": "Paharganj, Chandni Chowk, Karol Bagh, and Connaught Place."
+      },
+      {
+        "name": "Stuffed Paratha (Paranthe Wali Gali)",
+        "wiki_title": "Paratha",
+        "search_terms": ["Paratha", "Chandni Chowk", "Dhaba"],
+        "category": "Traditional Flatbread",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check Old Delhi stall menu",
+        "main_ingredients": "Whole wheat dough stuffed with spiced potato, cauliflower, paneer or lentil fillings, slow-fried in ghee, served with banana-tamarind chutney",
+        "short_description": "Crisp flaky multi-layered flatbreads served hot with tangy-sweet chutneys, mixed pickles, and spiced potato sabzi.",
+        "why_famous": "Made legendary since the 1870s along Old Delhi's historic Gali Paranthe Wali in Chandni Chowk.",
+        "where_to_try": "Paranthe Wali Gali (Chandni Chowk), Old Delhi, and South Delhi dhabas."
+      },
+      {
+        "name": "Aloo Chaat & Dahi Bhalla",
+        "wiki_title": "Aloo chaat",
+        "search_terms": ["Chaat", "Chandni Chowk", "Haldiram"],
+        "category": "Old Delhi Street Chaat",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Vegetarian",
+        "approx_price": "Check street chaat counter menu",
+        "main_ingredients": "Crisp fried potatoes, soft lentil dumplings (bhalla), chilled whipped yogurt, tamarind-jaggery and mint chutneys, roasted cumin",
+        "short_description": "Sweet, tangy, spicy Old Delhi chaat platters balancing crunchy textures with cool yogurt and vibrant chutneys.",
+        "why_famous": "Celebrated as the heart of Delhi street food culture across historic Chawri Bazar, Chandni Chowk, and Lajpat Nagar markets.",
+        "where_to_try": "Chandni Chowk, Chawri Bazar, Bengali Market, and Connaught Place."
+      },
+      {
+        "name": "Butter Chicken",
+        "wiki_title": "Butter chicken",
+        "search_terms": ["Mughlai", "Karim's", "North Indian"],
+        "category": "Heritage North Indian Curry",
+        "speciality_type": "Local Speciality",
+        "diet_type": "Non-Vegetarian",
+        "approx_price": "Check restaurant menu",
+        "main_ingredients": "Tandoor-roasted chicken tikka, slow-simmered tomato-butter makhani gravy, cream, kasuri methi (dried fenugreek leaves)",
+        "short_description": "Velvety tomato-butter curry infused with smoky tandoori chicken and paired with crisp garlic naan.",
+        "why_famous": "Originated in post-Partition Delhi kitchens and remains one of New Delhi's most famous restaurant dishes worldwide.",
+        "where_to_try": "Daryaganj, Pandara Road, Jama Masjid area, and Connaught Place."
       }
     ]
   }

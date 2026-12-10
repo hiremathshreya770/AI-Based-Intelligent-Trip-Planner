@@ -34,6 +34,8 @@ from services.weather_service import INDOOR_CATEGORIES, OUTDOOR_CATEGORIES
 
 GOOGLE_PLACES_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 WIKIPEDIA_API_URL = "https://en.wikipedia.org/w/api.php"
+COMMONS_API_URL = "https://commons.wikimedia.org/w/api.php"
+WIKIDATA_API_URL = "https://www.wikidata.org/w/api.php"
 WIKIVOYAGE_API_URL = "https://en.wikivoyage.org/w/api.php"
 PHOTON_API_URL = "https://photon.komoot.io/api/"
 NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
@@ -142,8 +144,8 @@ MUST_VISIT_LANDMARKS = {
 
 # Wikivoyage parent/sub-page mapping for large cities/regions where listings split across districts
 WIKIVOYAGE_PAGE_MAP = {
-    "goa": ["Panaji", "North Goa", "South Goa"],
-    "panaji": ["Panaji", "North Goa"],
+    "goa": ["Panaji", "Calangute", "Anjuna", "South Goa"],
+    "panaji": ["Panaji", "Calangute", "Anjuna"],
     "bengaluru": ["Bengaluru/East", "Bengaluru/South", "Bengaluru/North"],
     "bangalore": ["Bengaluru/East", "Bengaluru/South", "Bengaluru/North"],
     "manali": ["Manali"],
@@ -155,8 +157,8 @@ WIKIVOYAGE_PAGE_MAP = {
     "hyderabad": ["Hyderabad/Central", "Hyderabad/Old City", "Hyderabad"],
     "kolkata": ["Kolkata/Esplanade", "Kolkata/South", "Kolkata/BBD Bagh"],
     "chennai": ["Chennai/Central", "Chennai/South", "Chennai"],
-    "delhi": ["Delhi"],
-    "new delhi": ["Delhi"],
+    "delhi": ["Delhi/Old Delhi", "Delhi/South", "Delhi"],
+    "new delhi": ["Delhi/South", "Delhi/Old Delhi", "Delhi"],
     "kochi": ["Kochi"],
     "munnar": ["Munnar"],
     "udaipur": ["Udaipur"],
@@ -302,8 +304,9 @@ def _resolve_famous_food_dishes(city_name, state_name, restaurants_list=None, fe
 
     dishes_out = []
     for dish in raw_dishes:
-        wtitle = str(dish.get("wiki_title") or "").lower()
-        img = (img_map.get(wtitle) or {}).get("image_url") or "/static/images/categories/food.svg"
+        wtitle = str(dish.get("wiki_title") or "").strip().lower()
+        img_entry = img_map.get(wtitle) or {}
+        img = img_entry.get("image_url") or "/static/images/categories/food.svg"
         where_txt = dish.get("where_to_try") or f"Local eateries in {city_name}"
         matching_spots = []
         if restaurants_list:
@@ -469,12 +472,18 @@ def _search_nominatim_dish_shops(city_name, dish_specs, city_lat, city_lon, max_
                     else ("Street Food & Snacks" if ptype in ("fast_food", "food_court", "confectionery", "sweets", "snacks") else "Restaurant")
                 )
                 diet_osm = (extra.get("diet:vegetarian") or "").lower()
+                is_veg = False
                 if diet_osm in ("only", "yes"):
                     veg_txt = "Vegetarian options / Pure Veg (OSM)"
+                    is_veg = True
                 elif "veg" in raw_name.lower() or "bhavan" in raw_name.lower() or "farsan" in raw_name.lower() or "sweets" in raw_name.lower():
                     veg_txt = f"Vegetarian-friendly ({dish.get('diet_type', 'Vegetarian')})"
+                    is_veg = True
                 else:
                     veg_txt = f"Speciality dish: {dish.get('diet_type', 'Check shop menu')}"
+                    is_veg = str(dish.get("diet_type") or "").lower() == "vegetarian" and not any(
+                        nv in f"{raw_name} {cuisine_raw}".lower() for nv in ("chicken", "mutton", "fish", "seafood", "kebab", "meat", "biryani")
+                    )
 
                 seen_shop_keys.add(skey)
                 collected.append({
@@ -489,12 +498,20 @@ def _search_nominatim_dish_shops(city_name, dish_specs, city_lat, city_lon, max_
                     "price_range": CHECK_PRICE_TEXT,
                     "rating": "Check customer reviews on Google Maps",
                     "vegetarian_options": veg_txt,
+                    "is_veg_friendly": is_veg,
                     "venue_type": v_type,
                     "image_url": _fallback_image_for("food"),
                     "fallback_image": _fallback_image_for("food"),
+                    "has_verified_photo": False,
+                    "photo_credit": "Food Category Fallback",
+                    "is_curated_example": False,
                     "google_maps_url": _build_gmaps_place_url(raw_name, city_name, rlat, rlon),
                     "is_indoor": v_type != "Street Food & Snacks",
                     "source": "OpenStreetMap Nominatim",
+                    "_osm_image_url": (extra.get("image") or "").strip(),
+                    "_wiki_file_title": (extra.get("wikimedia_commons") or "").strip(),
+                    "_wiki_page_title": (extra.get("wikipedia") or "").strip(),
+                    "_wikidata_qid": (extra.get("wikidata") or "").strip(),
                 })
                 dish_found = True
 
@@ -723,11 +740,14 @@ def _format_google_price_level(price_level):
     return mapping.get(str(price_level or "").strip(), UNAVAILABLE_TEXT)
 
 
-def _google_photo_proxy_url(place_obj):
+def _google_photo_proxy_url(place_obj, fallback="attraction"):
     """Return backend proxy path for Google Places photo if available (keeps API key secret)."""
     photos = place_obj.get("photos") or []
     if photos and isinstance(photos[0], dict) and photos[0].get("name"):
-        return "/api/place-photo?" + urlencode({"name": photos[0]["name"]})
+        params = {"name": photos[0]["name"]}
+        if fallback and fallback != "attraction":
+            params["fallback"] = fallback
+        return "/api/place-photo?" + urlencode(params)
     return None
 
 
@@ -1082,33 +1102,207 @@ def _clean_lookup_name(name):
     return " ".join(base.split()).strip()
 
 
+KNOWN_VENUE_WIKI_ALIASES = {
+    "karim's": "Karim's",
+    "karims": "Karim's",
+    "mavalli tiffin rooms": "Mavalli Tiffin Rooms",
+    "mtr": "Mavalli Tiffin Rooms",
+    "mtr 1924": "Mavalli Tiffin Rooms",
+    "vidyarthi bhavan": "Vidyarthi Bhavan",
+    "koshy's": "Koshy's",
+    "koshys": "Koshy's",
+    "leopold cafe": "Leopold Cafe",
+    "leopold cafe & bar": "Leopold Cafe",
+    "cafe mondegar": "Cafe Mondegar",
+    "flurys": "Flurys",
+    "paradise biryani": "Paradise Food Court",
+    "paradise food court": "Paradise Food Court",
+    "haldiram's": "Haldiram's",
+    "haldirams": "Haldiram's",
+    "paranthe wali gali": "Gali Paranthe Wali",
+    "gali paranthe wali": "Gali Paranthe Wali",
+    "yazdani bakery": "Yazdani Bakery",
+    "yazdani restaurant & bakery": "Yazdani Bakery",
+}
+
+
+def _extract_commons_filename(raw_value):
+    """Extract a canonical Wikimedia Commons File:... title from File:/Image:/commons URL strings."""
+    txt = str(raw_value or "").strip()
+    if not txt:
+        return ""
+    if "commons.wikimedia.org/wiki/" in txt.lower():
+        txt = txt.split("commons.wikimedia.org/wiki/")[-1].split("?")[0].split("#")[0]
+        txt = re.sub(r"%20|_", " ", txt)
+    low = txt.lower()
+    if low.startswith("file:") or low.startswith("image:"):
+        clean = txt.split(":", 1)[1].strip()
+        return f"File:{clean}" if clean else ""
+    if low.startswith("category:"):
+        return ""
+    if re.search(r"\.(jpe?g|png|webp)$", low) and "://" not in txt:
+        return f"File:{txt}"
+    return ""
+
+
+def _is_direct_raster_image_url(raw_url):
+    """Return True if raw_url is a safe HTTP(S) direct image asset URL (never an HTML webpage)."""
+    txt = str(raw_url or "").strip()
+    if not txt.lower().startswith(("https://", "http://")):
+        return False
+    low = txt.lower().split("?")[0]
+    if "upload.wikimedia.org/" in low or "thumb.wikimedia.org/" in low:
+        return True
+    return bool(re.search(r"\.(jpe?g|png|webp)$", low))
+
+
+def _resolve_commons_file_urls(file_titles):
+    """Resolve Wikimedia Commons File:... titles into verified HTTPS thumbnail URLs."""
+    results = {}
+    cleaned_map = {}
+    for raw in (file_titles or []):
+        fn = _extract_commons_filename(raw)
+        if fn:
+            cleaned_map[fn] = str(raw).strip().lower()
+    canon_list = list(dict.fromkeys(cleaned_map.keys()))[:25]
+    if not canon_list:
+        return results
+    try:
+        r = requests.get(
+            COMMONS_API_URL,
+            params={
+                "action": "query",
+                "format": "json",
+                "prop": "imageinfo",
+                "iiprop": "url|mime",
+                "iiurlwidth": 640,
+                "titles": "|".join(canon_list),
+            },
+            headers=HTTP_HEADERS,
+            timeout=9,
+        )
+        if r.status_code != 200:
+            return results
+        data = r.json().get("query") or {}
+        alias_map = {}
+        for item in (data.get("normalized") or []) + (data.get("redirects") or []):
+            if item.get("from") and item.get("to"):
+                alias_map[item["from"].lower()] = item["to"].lower()
+        page_urls = {}
+        for p in (data.get("pages") or {}).values():
+            if p.get("missing") is not None:
+                continue
+            ii = (p.get("imageinfo") or [{}])[0]
+            mime = (ii.get("mime") or "").lower()
+            if mime and not mime.startswith("image/"):
+                continue
+            if "svg" in mime or "pdf" in mime:
+                continue
+            img_u = ii.get("thumburl") or ii.get("url")
+            if img_u and (p.get("title") or ""):
+                page_urls[(p["title"]).lower()] = img_u
+        for fn, raw_low in cleaned_map.items():
+            cur = fn.lower()
+            for _ in range(4):
+                if cur in page_urls:
+                    results[fn.lower()] = page_urls[cur]
+                    results[raw_low] = page_urls[cur]
+                    break
+                if cur in alias_map and alias_map[cur] != cur:
+                    cur = alias_map[cur]
+                else:
+                    break
+    except (requests.RequestException, ValueError):
+        pass
+    return results
+
+
+def _resolve_wikidata_p18_files(qids):
+    """Resolve Wikidata Q-IDs' P18 (image) claims via Wikimedia Commons."""
+    valid_qids = list(dict.fromkeys([
+        str(q).strip().upper()
+        for q in (qids or [])
+        if re.match(r"^Q\d+$", str(q).strip().upper())
+    ]))[:20]
+    if not valid_qids:
+        return {}
+    qid_to_file = {}
+    try:
+        r = requests.get(
+            WIKIDATA_API_URL,
+            params={
+                "action": "wbgetentities",
+                "format": "json",
+                "props": "claims",
+                "ids": "|".join(valid_qids),
+            },
+            headers=HTTP_HEADERS,
+            timeout=9,
+        )
+        if r.status_code != 200:
+            return {}
+        entities = (r.json().get("entities") or {})
+        for qid, ent in entities.items():
+            p18_claims = (ent.get("claims") or {}).get("P18") or []
+            if not p18_claims:
+                continue
+            val = ((p18_claims[0].get("mainsnak") or {}).get("datavalue") or {}).get("value")
+            if val and isinstance(val, str):
+                fn = _extract_commons_filename(val)
+                if fn:
+                    qid_to_file[qid.upper()] = fn
+    except (requests.RequestException, ValueError):
+        return {}
+    if not qid_to_file:
+        return {}
+    resolved = _resolve_commons_file_urls(list(qid_to_file.values()))
+    return {
+        qid: resolved[fn.lower()]
+        for qid, fn in qid_to_file.items()
+        if fn.lower() in resolved
+    }
+
+
 def _enrich_items_with_wikipedia_images(names_to_lookup, wiki_places=None):
-    """Fetch Wikimedia thumbnails & short extracts for a batch of landmark names."""
+    """Fetch Wikimedia thumbnails & short extracts for a batch of landmark/dish names."""
     wiki_img_map = {}
     for wp in (wiki_places or []):
         if wp.get("image_url"):
             wiki_img_map[wp["name"].lower()] = {"image_url": wp["image_url"], "extract": wp.get("extract", "")}
 
+    commons_pairs = []
     clean_pairs = []
-    for raw_name in (names_to_lookup or [])[:15]:
+    for raw_name in (names_to_lookup or [])[:25]:
         if not raw_name:
             continue
-        short_n = _clean_lookup_name(raw_name)
+        raw_str = str(raw_name).strip()
+        commons_fn = _extract_commons_filename(raw_str)
+        if commons_fn:
+            commons_pairs.append((raw_str, commons_fn))
+            continue
+        short_n = _clean_lookup_name(raw_str)
         matched = False
-        low_raw = raw_name.lower()
+        low_raw = raw_str.lower()
         low_short = short_n.lower()
         for wkey, wval in wiki_img_map.items():
             if wkey == low_raw or wkey == low_short or (len(low_short) >= 5 and (low_short in wkey or wkey in low_raw)):
                 wiki_img_map[low_raw] = wval
                 matched = True
                 break
-        if not matched and short_n:
-            clean_pairs.append((raw_name, short_n))
+        if not matched:
+            clean_pairs.append((raw_str, short_n or raw_str))
+
+    if commons_pairs:
+        commons_urls = _resolve_commons_file_urls([cf for _, cf in commons_pairs])
+        for orig_raw, cf in commons_pairs:
+            u = commons_urls.get(cf.lower()) or commons_urls.get(orig_raw.lower())
+            if u:
+                wiki_img_map[orig_raw.lower()] = {"image_url": u, "extract": ""}
 
     if not clean_pairs:
         return wiki_img_map
 
-    titles = list(dict.fromkeys([s for _, s in clean_pairs] + [r for r, _ in clean_pairs]))[:20]
+    titles = list(dict.fromkeys([r for r, _ in clean_pairs] + [s for _, s in clean_pairs]))[:25]
     try:
         r = requests.get(
             WIKIPEDIA_API_URL,
@@ -1129,11 +1323,10 @@ def _enrich_items_with_wikipedia_images(names_to_lookup, wiki_places=None):
         if r.status_code != 200:
             return wiki_img_map
         data = r.json().get("query") or {}
-        redirects = {
-            item["to"]: item["from"]
-            for item in (data.get("redirects") or []) + (data.get("normalized") or [])
-            if item.get("to") and item.get("from")
-        }
+        alias_map = {}
+        for item in (data.get("normalized") or []) + (data.get("redirects") or []):
+            if item.get("from") and item.get("to"):
+                alias_map[item["from"].lower()] = item["to"].lower()
         title_results = {}
         for p in (data.get("pages") or {}).values():
             if p.get("missing") is not None:
@@ -1141,18 +1334,129 @@ def _enrich_items_with_wikipedia_images(names_to_lookup, wiki_places=None):
             title = p.get("title") or ""
             thumb = (p.get("thumbnail") or {}).get("source")
             extract = " ".join((p.get("extract") or "").split()).strip()
-            info = {"image_url": thumb, "extract": extract}
+            info = {"image_url": thumb, "extract": extract, "resolved_title": title}
             title_results[title.lower()] = info
-            if title in redirects:
-                title_results[redirects[title].lower()] = info
+
+        def _lookup_chain(key_low):
+            cur = key_low
+            for _ in range(5):
+                if cur in title_results:
+                    return title_results[cur]
+                nxt = alias_map.get(cur)
+                if nxt and nxt != cur:
+                    cur = nxt
+                else:
+                    break
+            return None
 
         for orig_name, short_n in clean_pairs:
-            found = title_results.get(orig_name.lower()) or title_results.get(short_n.lower())
+            found = _lookup_chain(orig_name.lower()) or _lookup_chain(short_n.lower())
             if found and found.get("image_url"):
                 wiki_img_map[orig_name.lower()] = found
         return wiki_img_map
     except (requests.RequestException, ValueError):
         return wiki_img_map
+
+
+def _enrich_restaurants_with_verified_photos(food_items, city_name):
+    """
+    Attach authentic venue photos from OSM/Wikivoyage tags, Wikidata P18, Wikimedia Commons,
+    and strict Wikipedia venue-article matching. Never assigns unrelated photos across shops.
+    """
+    fallback_url = _fallback_image_for("food")
+    commons_queue = []
+    wikidata_queue = []
+    wiki_title_queue = {}
+
+    for item in (food_items or []):
+        if item.get("has_verified_photo"):
+            continue
+        raw_img = str(item.get("_osm_image_url") or "").strip()
+        if raw_img:
+            if _is_direct_raster_image_url(raw_img):
+                item["image_url"] = raw_img.replace("http://", "https://", 1) if raw_img.startswith("http://upload.") else raw_img
+                item["has_verified_photo"] = True
+                item["photo_credit"] = "OpenStreetMap / Wikimedia"
+                continue
+            c_fn = _extract_commons_filename(raw_img)
+            if c_fn:
+                commons_queue.append((item, c_fn, "Wikimedia Commons"))
+        c_tag = _extract_commons_filename(item.get("_wiki_file_title") or "")
+        if c_tag:
+            commons_queue.append((item, c_tag, "Wikimedia Commons"))
+        qid = str(item.get("_wikidata_qid") or "").strip().upper()
+        if re.match(r"^Q\d+$", qid):
+            wikidata_queue.append((item, qid))
+        wpage = str(item.get("_wiki_page_title") or "").strip()
+        if wpage:
+            clean_wp = wpage.split(":", 1)[1].strip() if wpage.lower().startswith("en:") else wpage
+            if clean_wp:
+                wiki_title_queue[clean_wp] = True
+        nm = str(item.get("name") or "").strip()
+        alias = KNOWN_VENUE_WIKI_ALIASES.get(nm.lower())
+        if alias:
+            wiki_title_queue[alias] = True
+        elif nm and len(wiki_title_queue) < 18:
+            wiki_title_queue[nm] = True
+
+    if commons_queue:
+        c_urls = _resolve_commons_file_urls([fn for _, fn, _ in commons_queue])
+        for item, fn, credit in commons_queue:
+            if not item.get("has_verified_photo") and fn.lower() in c_urls:
+                item["image_url"] = c_urls[fn.lower()]
+                item["has_verified_photo"] = True
+                item["photo_credit"] = credit
+
+    if wikidata_queue:
+        need_wd = [(item, q) for item, q in wikidata_queue if not item.get("has_verified_photo")]
+        if need_wd:
+            wd_urls = _resolve_wikidata_p18_files([q for _, q in need_wd])
+            for item, q in need_wd:
+                if q in wd_urls:
+                    item["image_url"] = wd_urls[q]
+                    item["has_verified_photo"] = True
+                    item["photo_credit"] = "Wikidata / Wikimedia Commons"
+
+    if wiki_title_queue:
+        wiki_results = _enrich_items_with_wikipedia_images(list(wiki_title_queue.keys()))
+        culinary_extract_words = (
+            "restaurant", "café", "cafe", "eatery", "bakery", "tiffin", "dhaba",
+            "sweet", "chaat", "biryani", "dosa", "paratha", "vada", "food",
+            "coffee", "tea", "dining", "bazaar", "kitchen", "hotel", "mess",
+        )
+        for item in (food_items or []):
+            if item.get("has_verified_photo"):
+                continue
+            nm = str(item.get("name") or "").strip()
+            wpage = str(item.get("_wiki_page_title") or "").strip()
+            explicit_wp = (wpage.split(":", 1)[1].strip() if wpage.lower().startswith("en:") else wpage)
+            alias_wp = KNOWN_VENUE_WIKI_ALIASES.get(nm.lower())
+
+            matched = None
+            if explicit_wp and explicit_wp.lower() in wiki_results:
+                matched = wiki_results[explicit_wp.lower()]
+            elif alias_wp and alias_wp.lower() in wiki_results:
+                matched = wiki_results[alias_wp.lower()]
+            elif nm.lower() in wiki_results:
+                cand = wiki_results[nm.lower()]
+                ext = (cand.get("extract") or "").lower()
+                res_title = (cand.get("resolved_title") or nm).lower()
+                stop = {"the", "and", "hotel", "restaurant", "cafe", "sweets", "bar"}
+                toks = [t for t in re.findall(r"[a-z0-9]{3,}", nm.lower()) if t not in stop]
+                title_ok = not toks or all(t in res_title for t in toks)
+                if title_ok and any(w in ext for w in culinary_extract_words):
+                    matched = cand
+
+            if matched and matched.get("image_url"):
+                item["image_url"] = matched["image_url"]
+                item["has_verified_photo"] = True
+                item["photo_credit"] = "Wikipedia Venue Photo"
+            elif not item.get("image_url"):
+                item["image_url"] = fallback_url
+
+    for item in (food_items or []):
+        for tmp_key in ("_osm_image_url", "_wiki_file_title", "_wiki_page_title", "_wikidata_qid"):
+            item.pop(tmp_key, None)
 
 
 # ============================================================
@@ -1922,10 +2226,17 @@ def get_destination_guide(
             rating_cnt = gp.get("userRatingCount")
             full_addr = gp.get("formattedAddress") or city_name
             area_guess = full_addr.split(",")[0].strip() if "," in full_addr else city_name
+            gp_photo = _google_photo_proxy_url(gp, fallback="food")
+            is_veg = ("veg" in f"{nm} {summary} {ptype}".lower()) and not any(
+                nv in f"{nm} {summary}".lower() for nv in ("non-veg", "seafood", "steak", "mutton", "chicken", "fish")
+            )
             _add_food({
                 "name": nm,
-                "image_url": _google_photo_proxy_url(gp) or _fallback_image_for("food"),
+                "image_url": gp_photo or _fallback_image_for("food"),
                 "fallback_image": _fallback_image_for("food"),
+                "has_verified_photo": bool(gp_photo),
+                "photo_credit": "Google Places Photo" if gp_photo else "Food Category Fallback",
+                "is_curated_example": False,
                 "location": full_addr,
                 "area": area_guess,
                 "food_speciality": inferred_spec or ptype,
@@ -1933,7 +2244,9 @@ def get_destination_guide(
                 "famous_dishes": (f"Known for {inferred_spec}. {summary}".strip() if inferred_spec else (summary or UNAVAILABLE_TEXT)),
                 "price_range": _format_google_price_level(gp.get("priceLevel")),
                 "rating": f"{rating_val} ★ ({rating_cnt} reviews)" if rating_val else "Check reviews on Google Maps",
-                "vegetarian_options": "Pure Vegetarian / Veg options noted" if "veg" in nm.lower() else "Check venue menu for vegetarian choices",
+                "rating_num": float(rating_val) if rating_val else 0.0,
+                "vegetarian_options": "Pure Vegetarian / Veg options noted" if is_veg else "Check venue menu for vegetarian choices",
+                "is_veg_friendly": is_veg,
                 "venue_type": v_type,
                 "google_maps_url": gp.get("googleMapsUri") or _build_gmaps_place_url(nm, city_name, glat, glon),
                 "lat": glat,
@@ -1963,12 +2276,19 @@ def get_destination_guide(
                 if any(w in (nm + " " + content).lower() for w in ("cafe", "bakery", "coffee", "tea"))
                 else ("Street Food & Snacks" if any(w in content.lower() for w in ("street", "stall", "chaat", "snack")) else "Restaurant")
             )
-            veg_txt = "Vegetarian options noted in guide" if any(w in (nm + " " + content).lower() for w in ("veg", "thali", "idli", "dosa", "sweets")) else "Check menu with venue"
+            low_wv_txt = f"{nm} {content}".lower()
+            is_veg = any(w in low_wv_txt for w in ("vegetarian", "pure veg", "thali", "idli", "dosa", "sweets", "chaat", "kake di hatti", "haldiram")) and not any(
+                nv in low_wv_txt for nv in ("meat", "mutton", "seafood", "beef", "pork", "kebab lane")
+            )
+            veg_txt = "Vegetarian options noted in guide" if is_veg else "Check menu with venue"
             addr_val = wv.get("address") or wv.get("directions") or city_name
             _add_food({
                 "name": nm,
                 "image_url": _fallback_image_for("food"),
                 "fallback_image": _fallback_image_for("food"),
+                "has_verified_photo": False,
+                "photo_credit": "Food Category Fallback",
+                "is_curated_example": False,
                 "location": addr_val,
                 "area": addr_val.split(",")[0].strip() if "," in addr_val else city_name,
                 "food_speciality": inferred_spec or (f"Local {city_name} Cuisine" if wv["_kind"] == "eat" else "Tea, Coffee & Drinks"),
@@ -1976,13 +2296,18 @@ def get_destination_guide(
                 "famous_dishes": (content[:160] + "..." if len(content) > 160 else content) or UNAVAILABLE_TEXT,
                 "price_range": wv.get("price") or CHECK_PRICE_TEXT,
                 "rating": "Check reviews on Google Maps",
+                "rating_num": 0.0,
                 "vegetarian_options": veg_txt,
+                "is_veg_friendly": is_veg,
                 "venue_type": v_type,
                 "google_maps_url": _build_gmaps_place_url(nm, city_name, wlat, wlon),
                 "lat": wlat,
                 "lon": wlon,
                 "is_indoor": True,
                 "source": "Wikivoyage Travel Guide",
+                "_wiki_file_title": (wv.get("image") or "").strip(),
+                "_wiki_page_title": (wv.get("wikipedia") or "").strip(),
+                "_wikidata_qid": (wv.get("wikidata") or "").strip(),
             })
 
         # 4) OpenStreetMap Photon Restaurants / Cafes / Bakeries
@@ -1996,15 +2321,17 @@ def get_destination_guide(
                 else ("Street Food & Snacks" if ph["osm_value"] in ("fast_food", "food_court") else "Restaurant")
             )
             nm_low = ph["name"].lower()
-            veg_txt = (
-                "Vegetarian-friendly / Pure Veg"
-                if any(w in nm_low for w in ("veg", "udupi", "tiffin", "bhavan", "sagar", "bhojanalaya", "sweets"))
-                else "Check menu with venue"
+            is_veg = any(w in nm_low for w in ("veg", "udupi", "tiffin", "bhavan", "sagar", "bhojanalaya", "sweets", "mithai", "farsan")) and not any(
+                nv in nm_low for nv in ("chicken", "mutton", "seafood", "fish", "kebab", "bbq")
             )
+            veg_txt = "Vegetarian-friendly / Pure Veg" if is_veg else "Check menu with venue"
             _add_food({
                 "name": ph["name"],
                 "image_url": _fallback_image_for("food"),
                 "fallback_image": _fallback_image_for("food"),
+                "has_verified_photo": False,
+                "photo_credit": "Food Category Fallback",
+                "is_curated_example": False,
                 "location": f"{ph['location']} ({ph['distance_km']} km from center)",
                 "area": ph["location"],
                 "food_speciality": inferred_spec or ph["osm_value"].replace("_", " ").title(),
@@ -2012,7 +2339,9 @@ def get_destination_guide(
                 "famous_dishes": f"Matches {inferred_spec}" if inferred_spec else UNAVAILABLE_TEXT,
                 "price_range": CHECK_PRICE_TEXT,
                 "rating": "Check reviews on Google Maps",
+                "rating_num": 0.0,
                 "vegetarian_options": veg_txt,
+                "is_veg_friendly": is_veg,
                 "venue_type": v_type,
                 "google_maps_url": _build_gmaps_place_url(ph["name"], city_name, ph["lat"], ph["lon"]),
                 "lat": ph["lat"],
@@ -2027,25 +2356,49 @@ def get_destination_guide(
                 continue
             inferred_spec = _infer_dish_speciality(dr["name"], f"{dr['cuisine']} {dr['description']}", dish_specs_initial)
             v_type = "Cafe" if "cafe" in dr["name"].lower() or "bakery" in dr["cuisine"].lower() else ("Street Food & Snacks" if "street" in dr["cuisine"].lower() or "market" in dr["location"].lower() else "Restaurant")
+            is_veg = ("veg" in dr["cuisine"].lower() or "south indian" in dr["cuisine"].lower()) and "seafood" not in dr["cuisine"].lower()
             _add_food({
                 "name": dr["name"],
                 "image_url": _fallback_image_for("food"),
                 "fallback_image": _fallback_image_for("food"),
+                "has_verified_photo": False,
+                "photo_credit": "Food Category Fallback",
+                "is_curated_example": True,
                 "location": f"{dr['location']}, {dr['destination']}",
                 "area": dr["location"],
                 "food_speciality": inferred_spec or dr["cuisine"],
                 "cuisine": dr["cuisine"],
                 "famous_dishes": dr["description"],
-                "price_range": f"~₹{dr['approximate_cost']}/person ({dr['price_category']} demo)",
+                "price_range": f"~₹{dr['approximate_cost']}/person (locally curated example)",
                 "rating": "Check reviews on Google Maps",
+                "rating_num": 0.0,
                 "vegetarian_options": "Vegetarian options commonly available" if "seafood" not in dr["cuisine"].lower() else "Seafood & select veg dishes",
+                "is_veg_friendly": is_veg,
                 "venue_type": v_type,
                 "google_maps_url": _build_gmaps_place_url(dr["name"], dr["destination"]),
                 "lat": None,
                 "lon": None,
                 "is_indoor": dr.get("is_indoor", True),
-                "source": "Local Food Guide (Indicative)",
+                "source": "Locally Curated Example (Not live listing)",
             })
+
+        _enrich_restaurants_with_verified_photos(raw_food, city_name)
+
+        def _food_sort_key(item):
+            src = item.get("source", "")
+            tier = (
+                3 if src == "Google Places API"
+                else (2 if src == "OpenStreetMap Nominatim"
+                else (1 if "Curated Example" not in src else 0))
+            )
+            return (
+                tier,
+                1 if item.get("has_verified_photo") else 0,
+                item.get("rating_num", 0.0),
+                1 if item.get("food_speciality") else 0,
+            )
+
+        raw_food.sort(key=_food_sort_key, reverse=True)
 
         # --- Build Things To Do (across all 8 required activity categories) ---
         raw_things = []
@@ -2271,6 +2624,11 @@ def get_destination_guide(
             origin_lat=anchor_lat,
             origin_lon=anchor_lon,
         )
+        copy_r["filter_category"] = (
+            f"{copy_r.get('venue_type', 'Restaurant')} Vegetarian"
+            if copy_r.get("is_veg_friendly")
+            else copy_r.get("venue_type", "Restaurant")
+        )
         restaurants_out.append(copy_r)
 
     things_out = []
@@ -2316,6 +2674,6 @@ def get_destination_guide(
         "google_places_configured": bool(_get_places_api_key()),
         "weather_advice": weather_advice,
         "accommodation_categories": ["All", "Budget Hotels", "Mid-Range Hotels", "Luxury Hotels", "Resorts", "Homestays"],
-        "food_categories": ["All", "Restaurant", "Cafe", "Street Food & Snacks"],
+        "food_categories": ["All", "Vegetarian", "Restaurant", "Cafe", "Street Food & Snacks"],
         "thing_categories": ["All", "Adventure", "Nature & Sightseeing", "Shopping", "Photography Spots", "Nightlife & Entertainment", "Cultural Activities", "Family-Friendly", "Relaxation & Leisure"],
     }

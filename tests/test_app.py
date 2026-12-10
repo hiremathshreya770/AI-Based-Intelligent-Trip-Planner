@@ -1884,6 +1884,131 @@ class TripPlannerTestCase(unittest.TestCase):
         self.assertIn(high_mumbai["hotels"][0]["accommodation_type"], ("Luxury Hotels", "Resorts"))
         self.assertEqual(high_mumbai["hotels"][0]["budget_fit_badge"], "Premium & Luxury Pick")
 
+    def test_food_images_delhi_vegetarian_filter_and_place_photo_fallback(self):
+        """Verify Wikimedia Commons + Wikipedia venue image enrichment, Delhi dishes, veg filters, and /api/place-photo food fallback."""
+        def fake_image_pipeline(url, params=None, headers=None, timeout=10):
+            r = MagicMock(status_code=200)
+            if "commons.wikimedia.org" in url:
+                titles_param = (params or {}).get("titles", "")
+                pages = {}
+                for idx, raw_t in enumerate(titles_param.split("|"), start=1):
+                    t_clean = raw_t.strip()
+                    pages[str(idx)] = {
+                        "title": t_clean,
+                        "imageinfo": [{"mime": "image/jpeg", "thumburl": f"https://thumb.wikimedia.org/mock/{idx}.jpg"}],
+                    }
+                r.json.return_value = {"query": {"pages": pages}}
+                return r
+            if "wikipedia.org" in url:
+                titles_param = (params or {}).get("titles", "")
+                pages = {}
+                for idx, raw_t in enumerate(titles_param.split("|"), start=1):
+                    t_clean = raw_t.strip()
+                    if "Chole" in t_clean or "Paratha" in t_clean or "Karim" in t_clean or "Vidyarthi" in t_clean:
+                        pages[str(idx)] = {
+                            "title": t_clean,
+                            "thumbnail": {"source": f"https://thumb.wikimedia.org/wiki/{idx}.jpg"},
+                            "extract": f"{t_clean} is a historic restaurant and food landmark in India.",
+                        }
+                r.json.return_value = {"query": {"pages": pages}}
+                return r
+            if "nominatim.openstreetmap.org" in url:
+                q_txt = ((params or {}).get("q") or "").lower()
+                if "delhi" in q_txt:
+                    r.json.return_value = [
+                        {
+                            "name": "Karim's",
+                            "display_name": "Karim's, Jama Masjid, Old Delhi, Delhi",
+                            "lat": "28.6492",
+                            "lon": "77.2337",
+                            "class": "amenity",
+                            "type": "restaurant",
+                            "address": {"road": "Gali Kababian", "suburb": "Old Delhi", "city": "Delhi", "state": "Delhi"},
+                            "extratags": {"cuisine": "mughlai;kebab", "wikipedia": "en:Karim's"},
+                        },
+                        {
+                            "name": "Local Unphotographed Chaat Corner",
+                            "display_name": "Local Unphotographed Chaat Corner, Paharganj, New Delhi, Delhi",
+                            "lat": "28.6440",
+                            "lon": "77.2130",
+                            "class": "amenity",
+                            "type": "fast_food",
+                            "address": {"road": "Main Bazaar", "suburb": "Paharganj", "city": "Delhi", "state": "Delhi"},
+                            "extratags": {"diet:vegetarian": "only"},
+                        },
+                    ]
+                    return r
+                r.json.return_value = []
+                return r
+            if "wikivoyage.org" in url:
+                r.json.return_value = {"parse": {"wikitext": {"*": "==Eat==\n* {{eat | name=Haldiram's | address=Chandni Chowk, Delhi | price=₹90 thali | content=Famous vegetarian chaat, chole bhature and sweets.}}"}}}
+                return r
+            if "photon.komoot.io" in url:
+                r.json.return_value = {"features": []}
+                return r
+            r.json.return_value = {}
+            return r
+
+        clear_destination_caches()
+        with patch("services.destination_service.requests.get", side_effect=fake_image_pipeline):
+            delhi = get_destination_guide("Delhi", budget=15000, start_date=future_date_str(2), end_date=future_date_str(4), travellers=2)
+
+        delhi_dishes = [d["name"] for d in delhi["famous_local_food"]]
+        self.assertTrue(any("Chole Bhature" in dn for dn in delhi_dishes))
+        self.assertTrue(any("Paratha" in dn for dn in delhi_dishes))
+        self.assertIn("Vegetarian", delhi["food_categories"])
+
+        karims = next(r for r in delhi["restaurants"] if r["name"] == "Karim's")
+        self.assertTrue(karims["has_verified_photo"])
+        self.assertIn("thumb.wikimedia.org", karims["image_url"])
+        self.assertFalse(karims["is_veg_friendly"])
+
+        local_veg = next(r for r in delhi["restaurants"] if r["name"] == "Local Unphotographed Chaat Corner")
+        # Unphotographed local shop must honestly keep category fallback rather than reusing another photo
+        self.assertFalse(local_veg["has_verified_photo"])
+        self.assertEqual(local_veg["image_url"], "/static/images/categories/food.svg")
+        self.assertTrue(local_veg["is_veg_friendly"])
+        self.assertIn("vegetarian", local_veg["filter_category"].lower())
+
+        # Verify Bengaluru & Mysuru updated famous dish lists
+        clear_destination_caches()
+        with patch("services.destination_service.requests.get", side_effect=fake_image_pipeline):
+            blr = get_destination_guide("Bengaluru", budget=15000)
+            mys = get_destination_guide("Mysuru", budget=15000)
+        self.assertTrue(any("Medu Vada" in d["name"] for d in blr["famous_local_food"]))
+        self.assertTrue(any("Bisi Bele Bath" in d["name"] for d in mys["famous_local_food"]))
+
+        # Verify /api/place-photo honors fallback=food when Places API is unavailable
+        self.register_and_login("Foodie", "foodie@example.com", "Password123")
+        with patch("app.fetch_google_place_photo_bytes", return_value=(None, None)):
+            photo_fallback_res = self.client.get("/api/place-photo?name=places/fake/photos/1&fallback=food")
+        self.assertEqual(photo_fallback_res.status_code, 302)
+        self.assertIn("/static/images/categories/food.svg", photo_fallback_res.location)
+
+        # Verify itinerary & recommendations templates display "Famous Food You Must Try" + 3-col food grid
+        with patch("services.destination_service.requests.get", side_effect=fake_image_pipeline):
+            self.client.post(
+                "/create-trip",
+                data={
+                    "origin": "Mumbai",
+                    "destination": "Delhi",
+                    "start_date": future_date_str(2),
+                    "end_date": future_date_str(4),
+                    "travellers": "2",
+                    "budget": "20000",
+                    "interests": ["Food", "Culture"],
+                    "accommodation": "Moderate",
+                    "transport": "Train",
+                },
+            )
+            it_res = self.client.get("/itinerary")
+            rec_res = self.client.get("/recommendations")
+        self.assertIn(b"Famous Food You Must Try", it_res.data)
+        self.assertIn(b"food-recommendations-grid", it_res.data)
+        self.assertIn(b'loading="lazy"', it_res.data)
+        self.assertIn(b"Famous Food You Must Try", rec_res.data)
+        self.assertIn(b'data-filter-value="vegetarian"', rec_res.data)
+
 
 if __name__ == "__main__":
     unittest.main()

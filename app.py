@@ -589,10 +589,19 @@ def api_search_places():
 def api_place_photo():
     """Proxy Google Places media safely on the server without exposing the API key."""
     photo_name = request.args.get("name", "").strip()
+    fallback_kind = request.args.get("fallback", "attraction").strip().lower()
+    fallback_files = {
+        "food": "images/categories/food.svg",
+        "hotel": "images/categories/hotel.svg",
+        "attraction": "images/categories/attraction.svg",
+    }
+    fallback_file = fallback_files.get(fallback_kind, "images/categories/attraction.svg")
     img_bytes, content_type = fetch_google_place_photo_bytes(photo_name)
     if img_bytes:
-        return Response(img_bytes, mimetype=content_type or "image/jpeg")
-    return redirect(url_for("static", filename="images/categories/attraction.svg"))
+        resp = Response(img_bytes, mimetype=content_type or "image/jpeg")
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+    return redirect(url_for("static", filename=fallback_file))
 
 
 @app.route("/recommendations")

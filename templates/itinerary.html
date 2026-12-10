@@ -574,9 +574,9 @@
                 <div class="itinerary-panel">
                     <div class="forecast-section-header">
                         <div>
-                            <span class="section-tag">Traditional Regional Cuisine</span>
-                            <h2>Famous Local Food ({{ dg.resolved_city_label or itinerary.destination }})</h2>
-                            <p class="meta-muted">Signature dishes traditionally famous in {{ dg.resolved_city_label or itinerary.destination }}, separated clearly from real food shops and restaurants.</p>
+                            <span class="section-tag">Famous Local Food &middot; Traditional Regional Cuisine</span>
+                            <h2>Famous Food You Must Try ({{ dg.resolved_city_label or itinerary.destination }})</h2>
+                            <p class="meta-muted">Authentic regional dishes traditionally famous in {{ dg.resolved_city_label or itinerary.destination }}, separated clearly from real food shops and restaurants.</p>
                         </div>
                         <button type="button" class="btn btn-outline btn-sm tab-jump-btn" data-jump-tab="tab-food-places">Find Shops &amp; Restaurants</button>
                     </div>
@@ -589,16 +589,19 @@
                     {% endif %}
 
                     {% if dg.famous_local_food %}
-                        <div class="recommendations-grid">
+                        <div class="recommendations-grid food-recommendations-grid">
                             {% for dish in dg.famous_local_food %}
-                                <article class="rec-card poi-rich-card">
-                                    <img
-                                        src="{{ dish.image_url or '/static/images/categories/food.svg' }}"
-                                        alt="{{ dish.name }}"
-                                        class="poi-card-img"
-                                        loading="lazy"
-                                        onerror="this.onerror=null;this.src='{{ dish.fallback_image or '/static/images/categories/food.svg' }}';"
-                                    >
+                                <article class="rec-card poi-rich-card famous-dish-card">
+                                    <div class="poi-img-wrap">
+                                        <img
+                                            src="{{ dish.image_url or '/static/images/categories/food.svg' }}"
+                                            alt="{{ dish.name }}"
+                                            class="poi-card-img"
+                                            loading="lazy"
+                                            referrerpolicy="no-referrer"
+                                            onerror="this.onerror=null;this.src='{{ dish.fallback_image or '/static/images/categories/food.svg' }}';"
+                                        >
+                                    </div>
                                     <div class="badge-strip">
                                         <span class="rec-category">{{ dish.category }}</span>
                                         <span class="must-visit-badge">{{ dish.speciality_type }}</span>
@@ -608,7 +611,7 @@
                                     <p class="rec-description">{{ dish.short_description }}</p>
                                     <div class="poi-meta-list">
                                         <p><strong>City / region famous for:</strong> {{ dish.city_region_label or dg.resolved_city_label or itinerary.destination }}</p>
-                                        <p><strong>Why famous:</strong> {{ dish.why_famous }}</p>
+                                        <p><strong>Why it is famous:</strong> {{ dish.why_famous }}</p>
                                         <p><strong>Approximate price:</strong> {{ dish.approx_price or 'Check local vendor menu' }}</p>
                                         <p><strong>Main ingredients:</strong> {{ dish.main_ingredients }}</p>
                                         <p><strong>Where to try it:</strong> {{ dish.where_to_try }}</p>
@@ -674,39 +677,53 @@
                     {% endif %}
 
                     {% if display_food %}
-                        <div class="recommendations-grid" id="food-filter-grid">
+                        <div class="recommendations-grid food-recommendations-grid" id="food-filter-grid">
                             {% for place in display_food %}
                                 <article
                                     class="rec-card poi-rich-card filter-target-card food-shop-card"
-                                    data-filter-category="{{ (place.venue_type or 'Restaurant') | lower }}"
+                                    data-filter-category="{{ (place.filter_category or place.venue_type or 'Restaurant') | lower }}"
                                     data-shop-name="{{ place.name }}"
                                     data-shop-lat="{{ place.lat if place.lat is not none else '' }}"
                                     data-shop-lon="{{ place.lon if place.lon is not none else '' }}"
                                     data-shop-area="{{ place.area or dg.destination or itinerary.destination }}"
                                 >
-                                    <img
-                                        src="{{ place.image_url or '/static/images/categories/food.svg' }}"
-                                        alt="{{ place.name }}"
-                                        class="poi-card-img"
-                                        loading="lazy"
-                                        onerror="this.onerror=null;this.src='{{ place.fallback_image or '/static/images/categories/food.svg' }}';"
-                                    >
+                                    <div class="poi-img-wrap">
+                                        <img
+                                            src="{{ place.image_url or '/static/images/categories/food.svg' }}"
+                                            alt="{{ place.name }}"
+                                            class="poi-card-img"
+                                            loading="lazy"
+                                            referrerpolicy="no-referrer"
+                                            onerror="this.onerror=null;this.src='{{ place.fallback_image or '/static/images/categories/food.svg' }}';"
+                                        >
+                                        <span class="photo-badge {{ 'photo-badge-verified' if place.has_verified_photo else 'photo-badge-fallback' }}">
+                                            {{ place.photo_credit or ('Verified Photo' if place.has_verified_photo else 'Category Preview') }}
+                                        </span>
+                                    </div>
                                     <div class="rec-card-top">
                                         <div>
                                             <span class="rec-category">{{ place.venue_type or 'Restaurant' }} &middot; {{ place.cuisine }}</span>
                                             <h3>{{ place.name }}</h3>
                                         </div>
-                                        {% if place.source %}
-                                            <span class="source-pill">{{ place.source }}</span>
-                                        {% endif %}
+                                        <div class="food-card-badges">
+                                            {% if place.is_veg_friendly %}
+                                                <span class="dish-diet-veg">Veg Friendly</span>
+                                            {% endif %}
+                                            {% if place.source %}
+                                                <span class="{{ 'gem-badge' if place.is_curated_example else 'source-pill' }}">{{ place.source }}</span>
+                                            {% endif %}
+                                        </div>
                                     </div>
                                     <div class="poi-meta-list">
-                                        <p><strong>Food speciality:</strong> <span class="food-speciality-tag">{{ place.food_speciality or place.cuisine or 'Local Speciality' }}</span></p>
+                                        <p><strong>Popular dishes / speciality:</strong> <span class="food-speciality-tag">{{ place.food_speciality or place.cuisine or 'Local Speciality' }}</span></p>
+                                        {% if place.famous_dishes and place.famous_dishes != 'Information currently unavailable' %}
+                                            <p><strong>About dishes:</strong> {{ place.famous_dishes }}</p>
+                                        {% endif %}
                                         <p><strong>Address &amp; area:</strong> {{ place.location or itinerary.destination }}</p>
                                         <p><strong>Customer rating:</strong> {{ place.rating or 'Check customer reviews on Google Maps' }}</p>
-                                        <p><strong>Approximate price:</strong> {{ place.price_range or ('~₹' ~ place.approximate_cost ~ '/person (demo)' if place.approximate_cost is defined else 'Check shop menu') }}</p>
+                                        <p><strong>Price range:</strong> {{ place.price_range or ('~₹' ~ place.approximate_cost ~ '/person (curated example)' if place.approximate_cost is defined else 'Check shop menu') }}</p>
                                         <p><strong>Distance from selected hotel / area:</strong> <span class="food-distance-text">{{ place.distance_from_hotel_label or ('Near ' ~ (place.area or itinerary.destination)) }}</span></p>
-                                        <p><strong>Vegetarian note:</strong> {{ place.vegetarian_options or 'Check menu with venue' }}</p>
+                                        <p><strong>Vegetarian option:</strong> {{ place.vegetarian_options or 'Check menu with venue' }}</p>
                                     </div>
                                     <div class="attraction-card-actions">
                                         <a

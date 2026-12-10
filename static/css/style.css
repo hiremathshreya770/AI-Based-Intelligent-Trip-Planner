@@ -1007,6 +1007,17 @@ ul {
     margin-bottom: 36px;
 }
 
+.food-recommendations-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 1120px) {
+    .food-recommendations-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 .rec-card {
     background-color: var(--bg-white);
     border: 1px solid var(--border-color);
@@ -2299,6 +2310,7 @@ ul {
     .form-row,
     .summary-grid,
     .recommendations-grid,
+    .food-recommendations-grid,
     .trip-summary-bar,
     .weather-metrics-grid,
     .weather-suggestions-grid,
@@ -3445,13 +3457,62 @@ ul {
     gap: 10px;
 }
 
-.poi-card-img {
-    width: 100%;
-    height: 185px;
-    object-fit: cover;
+.poi-img-wrap {
+    position: relative;
+    overflow: hidden;
     border-radius: 12px;
     border: 1px solid var(--border-color);
+    background-color: #fff7ed;
+}
+
+.poi-img-wrap .poi-card-img {
+    border: none;
+    border-radius: 0;
+}
+
+.poi-card-img {
+    width: 100%;
+    height: 198px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 12px;
+    display: block;
     background-color: #f1f5f9;
+    transition: transform 0.28s ease;
+}
+
+.poi-rich-card:hover .poi-card-img {
+    transform: scale(1.03);
+}
+
+.photo-badge {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    backdrop-filter: blur(4px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.photo-badge-verified {
+    background-color: rgba(15, 118, 110, 0.9);
+    color: #ffffff;
+}
+
+.photo-badge-fallback {
+    background-color: rgba(255, 255, 255, 0.92);
+    color: var(--text-dark);
+}
+
+.food-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+    align-items: center;
 }
 
 .badge-strip {
