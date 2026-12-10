@@ -26,7 +26,11 @@ from services.budget_calculator import (
     get_default_mileage,
     normalize_transport_mode,
 )
-from services.destination_service import fetch_google_place_photo_bytes, get_destination_guide
+from services.destination_service import (
+    fetch_cached_external_image_bytes,
+    fetch_google_place_photo_bytes,
+    get_destination_guide,
+)
 from services.itinerary_generator import generate_itinerary
 from services.maps_service import attach_attractions_to_route, build_travel_route
 from services.recommendation import get_recommendations
@@ -584,6 +588,14 @@ def api_search_places():
     ])
 
 
+def _safe_media_fallback_url(fallback_raw):
+    """Ensure fallback redirect targets remain restricted to bundled local static image assets."""
+    txt = str(fallback_raw or "").strip()
+    if txt.startswith("/static/images/") and ".." not in txt and "//" not in txt and "\\" not in txt:
+        return txt
+    return url_for("static", filename="images/categories/food.svg")
+
+
 @app.route("/api/place-photo")
 @login_required
 def api_place_photo():
@@ -591,8 +603,13 @@ def api_place_photo():
     photo_name = request.args.get("name", "").strip()
     fallback_kind = request.args.get("fallback", "attraction").strip().lower()
     fallback_files = {
-        "food": "images/categories/food.svg",
-        "hotel": "images/categories/hotel.svg",
+        "food": "images/fallbacks/dining/indian_thali.jpg",
+        "hotel": "images/fallbacks/stays/midrange_1.jpg",
+        "budget": "images/fallbacks/stays/budget_2.jpg",
+        "midrange": "images/fallbacks/stays/midrange_1.jpg",
+        "luxury": "images/fallbacks/stays/luxury_1.jpg",
+        "resort": "images/fallbacks/stays/resort_1.jpg",
+        "homestay": "images/fallbacks/stays/homestay_1.jpg",
         "attraction": "images/categories/attraction.svg",
     }
     fallback_file = fallback_files.get(fallback_kind, "images/categories/attraction.svg")
@@ -602,6 +619,19 @@ def api_place_photo():
         resp.headers["Cache-Control"] = "public, max-age=86400"
         return resp
     return redirect(url_for("static", filename=fallback_file))
+
+
+@app.route("/api/media-proxy")
+def api_media_proxy():
+    """Serve cached Wikimedia Commons / Wikipedia thumbnails via same-origin proxy to prevent browser 429/hotlink errors."""
+    raw_url = request.args.get("url", "").strip()
+    fallback_url = _safe_media_fallback_url(request.args.get("fallback"))
+    img_bytes, content_type = fetch_cached_external_image_bytes(raw_url)
+    if img_bytes:
+        resp = Response(img_bytes, mimetype=content_type or "image/jpeg")
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+    return redirect(fallback_url)
 
 
 @app.route("/recommendations")

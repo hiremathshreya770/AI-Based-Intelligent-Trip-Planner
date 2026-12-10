@@ -257,16 +257,22 @@
                         </div>
                     {% endif %}
 
-                    <div class="recommendations-grid" id="hotels-filter-grid">
+                    <div class="recommendations-grid stays-recommendations-grid" id="hotels-filter-grid">
                         {% for hotel in destination_guide.hotels %}
                             <article class="rec-card poi-rich-card filter-target-card" data-filter-category="{{ (hotel.accommodation_type or 'Hotel') | lower }}">
-                                <img
-                                    src="{{ hotel.image_url or '/static/images/categories/hotel.svg' }}"
-                                    alt="{{ hotel.name }}"
-                                    class="poi-card-img"
-                                    loading="lazy"
-                                    onerror="this.onerror=null;this.src='{{ hotel.fallback_image or '/static/images/categories/hotel.svg' }}';"
-                                >
+                                <div class="poi-img-wrap">
+                                    <img
+                                        src="{{ hotel.image_url or hotel.fallback_image or '/static/images/fallbacks/stays/midrange_1.jpg' }}"
+                                        alt="{{ hotel.name }}"
+                                        class="poi-card-img"
+                                        loading="lazy"
+                                        referrerpolicy="no-referrer"
+                                        onerror="this.onerror=null;this.src='{{ hotel.fallback_image or '/static/images/fallbacks/stays/midrange_1.jpg' }}';"
+                                    >
+                                    <span class="photo-badge {{ 'photo-badge-verified' if hotel.has_verified_photo else 'photo-badge-fallback' }}">
+                                        {{ hotel.photo_credit or ('Verified Property Photo' if hotel.has_verified_photo else 'Stay Preview') }}
+                                    </span>
+                                </div>
                                 <div class="rec-card-top">
                                     <div>
                                         <div class="badge-strip">

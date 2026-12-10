@@ -1910,6 +1910,18 @@ class TripPlannerTestCase(unittest.TestCase):
                             "thumbnail": {"source": f"https://thumb.wikimedia.org/wiki/{idx}.jpg"},
                             "extract": f"{t_clean} is a historic restaurant and food landmark in India.",
                         }
+                    elif "Imperial" in t_clean:
+                        pages[str(idx)] = {
+                            "title": t_clean,
+                            "thumbnail": {"source": "https://thumb.wikimedia.org/wiki/imperial_delhi.jpg"},
+                            "extract": "The Imperial is a historic luxury hotel in New Delhi, India.",
+                        }
+                    elif "Konkan" in t_clean:
+                        pages[str(idx)] = {
+                            "title": "Konkan",
+                            "thumbnail": {"source": "https://thumb.wikimedia.org/wiki/Dabhol_Beach.jpg"},
+                            "extract": "Konkan is a coastal division of western Maharashtra.",
+                        }
                 r.json.return_value = {"query": {"pages": pages}}
                 return r
             if "nominatim.openstreetmap.org" in url:
@@ -1936,12 +1948,26 @@ class TripPlannerTestCase(unittest.TestCase):
                             "address": {"road": "Main Bazaar", "suburb": "Paharganj", "city": "Delhi", "state": "Delhi"},
                             "extratags": {"diet:vegetarian": "only"},
                         },
+                        {
+                            "name": "Konkan",
+                            "display_name": "Konkan, Connaught Place, New Delhi, Delhi",
+                            "lat": "28.6315",
+                            "lon": "77.2167",
+                            "class": "amenity",
+                            "type": "restaurant",
+                            "address": {"road": "Outer Circle", "suburb": "Connaught Place", "city": "Delhi", "state": "Delhi"},
+                            "extratags": {"cuisine": "seafood"},
+                        },
                     ]
                     return r
                 r.json.return_value = []
                 return r
             if "wikivoyage.org" in url:
-                r.json.return_value = {"parse": {"wikitext": {"*": "==Eat==\n* {{eat | name=Haldiram's | address=Chandni Chowk, Delhi | price=₹90 thali | content=Famous vegetarian chaat, chole bhature and sweets.}}"}}}
+                r.json.return_value = {"parse": {"wikitext": {"*": (
+                    "==Eat==\n* {{eat | name=Haldiram's | address=Chandni Chowk, Delhi | price=₹90 thali | content=Famous vegetarian chaat, chole bhature and sweets.}}\n"
+                    "==Sleep==\n===Luxury===\n* {{sleep | name=The Imperial | address=Janpath, New Delhi | content=Historic luxury heritage hotel.}}\n"
+                    "===Budget===\n* {{sleep | name=Paharganj Backpacker Stay | address=Paharganj, Delhi | content=Clean budget lodging near New Delhi station.}}\n"
+                )}}}
                 return r
             if "photon.komoot.io" in url:
                 r.json.return_value = {"features": []}
@@ -1960,32 +1986,52 @@ class TripPlannerTestCase(unittest.TestCase):
 
         karims = next(r for r in delhi["restaurants"] if r["name"] == "Karim's")
         self.assertTrue(karims["has_verified_photo"])
+        self.assertIn("/api/media-proxy", karims["image_url"])
         self.assertIn("thumb.wikimedia.org", karims["image_url"])
         self.assertFalse(karims["is_veg_friendly"])
 
         local_veg = next(r for r in delhi["restaurants"] if r["name"] == "Local Unphotographed Chaat Corner")
-        # Unphotographed local shop must honestly keep category fallback rather than reusing another photo
+        # Unphotographed local shop gets a dish-matched 16:9 preview while clearly marked as illustrative fallback
         self.assertFalse(local_veg["has_verified_photo"])
-        self.assertEqual(local_veg["image_url"], "/static/images/categories/food.svg")
+        self.assertIn("/static/images/fallbacks/dining/aloo_chaat.jpg", local_veg["image_url"])
         self.assertTrue(local_veg["is_veg_friendly"])
         self.assertIn("vegetarian", local_veg["filter_category"].lower())
 
-        # Verify Bengaluru & Mysuru updated famous dish lists
+        konkan_spot = next(r for r in delhi["restaurants"] if r["name"] == "Konkan")
+        self.assertFalse(konkan_spot["has_verified_photo"])
+        self.assertNotIn("Dabhol_Beach", konkan_spot["image_url"])
+
+        imperial_hotel = next(h for h in delhi["hotels"] if h["name"] == "The Imperial")
+        self.assertTrue(imperial_hotel["has_verified_photo"])
+        self.assertIn("imperial_delhi.jpg", imperial_hotel["image_url"])
+
+        budget_hotel = next(h for h in delhi["hotels"] if h["name"] == "Paharganj Backpacker Stay")
+        self.assertFalse(budget_hotel["has_verified_photo"])
+        self.assertTrue(budget_hotel["image_url"].startswith("/static/images/fallbacks/stays/budget_"))
+
+        # Verify Bengaluru & Mysuru updated famous dish lists + varied stay category images
         clear_destination_caches()
         with patch("services.destination_service.requests.get", side_effect=fake_image_pipeline):
             blr = get_destination_guide("Bengaluru", budget=15000)
             mys = get_destination_guide("Mysuru", budget=15000)
         self.assertTrue(any("Medu Vada" in d["name"] for d in blr["famous_local_food"]))
         self.assertTrue(any("Bisi Bele Bath" in d["name"] for d in mys["famous_local_food"]))
+        hotel_imgs = [h["image_url"] for h in blr["hotels"]]
+        self.assertTrue(len(set(hotel_imgs)) >= 2, f"Expected varied stay images across hotel cards: {hotel_imgs}")
+        self.assertTrue(all(u.startswith("/static/images/fallbacks/stays/") or u.startswith("/api/media-proxy") for u in hotel_imgs))
 
-        # Verify /api/place-photo honors fallback=food when Places API is unavailable
+        # Verify /api/place-photo and /api/media-proxy fallbacks + allowlist security
         self.register_and_login("Foodie", "foodie@example.com", "Password123")
         with patch("app.fetch_google_place_photo_bytes", return_value=(None, None)):
             photo_fallback_res = self.client.get("/api/place-photo?name=places/fake/photos/1&fallback=food")
         self.assertEqual(photo_fallback_res.status_code, 302)
-        self.assertIn("/static/images/categories/food.svg", photo_fallback_res.location)
+        self.assertIn("/static/images/fallbacks/dining/indian_thali.jpg", photo_fallback_res.location)
 
-        # Verify itinerary & recommendations templates display "Famous Food You Must Try" + 3-col food grid
+        proxy_blocked = self.client.get("/api/media-proxy?url=https://evil.example.com/a.jpg&fallback=/static/images/fallbacks/stays/resort_1.jpg")
+        self.assertEqual(proxy_blocked.status_code, 302)
+        self.assertIn("/static/images/fallbacks/stays/resort_1.jpg", proxy_blocked.location)
+
+        # Verify itinerary & recommendations templates display "Famous Food You Must Try", 3-col food & hotel grids, and 16:9 wrappers
         with patch("services.destination_service.requests.get", side_effect=fake_image_pipeline):
             self.client.post(
                 "/create-trip",
@@ -2005,6 +2051,8 @@ class TripPlannerTestCase(unittest.TestCase):
             rec_res = self.client.get("/recommendations")
         self.assertIn(b"Famous Food You Must Try", it_res.data)
         self.assertIn(b"food-recommendations-grid", it_res.data)
+        self.assertIn(b"stays-recommendations-grid", it_res.data)
+        self.assertIn(b"poi-img-wrap", it_res.data)
         self.assertIn(b'loading="lazy"', it_res.data)
         self.assertIn(b"Famous Food You Must Try", rec_res.data)
         self.assertIn(b'data-filter-value="vegetarian"', rec_res.data)

@@ -54,8 +54,171 @@ UNAVAILABLE_TEXT = "Information currently unavailable"
 CHECK_PRICE_TEXT = "Check price and availability"
 
 _DESTINATION_CACHE = {}
+_MEDIA_PROXY_CACHE = {}
 _FAMOUS_FOOD_DATASET = None
 DESTINATION_CACHE_TTL_SECONDS = 1800
+MEDIA_PROXY_TTL_SECONDS = 21600
+
+_DINING_PHOTO_PREFIX = "/static/images/fallbacks/dining/"
+_STAY_PHOTO_PREFIX = "/static/images/fallbacks/stays/"
+
+
+def _clean_wikimedia_url(raw_url):
+    """Strip tracking query params from Wikimedia/Wikipedia URLs and enforce HTTPS."""
+    txt = str(raw_url or "").strip()
+    if not txt:
+        return ""
+    if txt.startswith("http://upload.wikimedia.org/") or txt.startswith("http://thumb.wikimedia.org/"):
+        txt = "https://" + txt.split("://", 1)[1]
+    if "upload.wikimedia.org/" in txt or "thumb.wikimedia.org/" in txt:
+        return txt.split("?")[0]
+    return txt
+
+
+def _to_media_proxy_url(raw_url, fallback_url):
+    """Route Wikimedia CDN images through the cached backend proxy to eliminate 429/CORS client failures."""
+    cleaned = _clean_wikimedia_url(raw_url)
+    if cleaned.startswith(("https://upload.wikimedia.org/", "https://thumb.wikimedia.org/")):
+        return "/api/media-proxy?" + urlencode({"url": cleaned, "fallback": fallback_url})
+    return raw_url
+
+
+def fetch_cached_external_image_bytes(raw_url):
+    """Fetch & cache Wikimedia Commons/Wikipedia raster thumbnails safely on the server."""
+    cleaned = _clean_wikimedia_url(raw_url)
+    if not cleaned.startswith(("https://upload.wikimedia.org/", "https://thumb.wikimedia.org/")):
+        return None, None
+    now = time.time()
+    cached = _MEDIA_PROXY_CACHE.get(cleaned)
+    if cached and (now - cached[0]) < MEDIA_PROXY_TTL_SECONDS:
+        return cached[1], cached[2]
+
+    for attempt in range(2):
+        try:
+            r = requests.get(cleaned, headers=HTTP_HEADERS, timeout=10)
+            ct = (r.headers.get("Content-Type") or "").lower()
+            if r.status_code == 200 and r.content and ct.startswith("image/") and "svg" not in ct:
+                if len(_MEDIA_PROXY_CACHE) >= 240:
+                    oldest_key = next(iter(_MEDIA_PROXY_CACHE))
+                    _MEDIA_PROXY_CACHE.pop(oldest_key, None)
+                _MEDIA_PROXY_CACHE[cleaned] = (now, r.content, r.headers.get("Content-Type", "image/jpeg"))
+                return r.content, r.headers.get("Content-Type", "image/jpeg")
+            if r.status_code == 429 and attempt == 0:
+                time.sleep(0.55)
+                continue
+            break
+        except requests.RequestException:
+            break
+    return None, None
+
+
+def _pick_dining_fallback(name="", speciality="", dishes="", cuisine="", venue_type="", city_name="", state_name="", idx=0):
+    """Return a varied, dish- or category-matched 16:9 dining preview image + honest label."""
+    name_low = str(name or "").lower()
+    meta_low = f"{speciality} {dishes} {cuisine}".lower()
+    blob = f"{name_low} {meta_low}".strip()
+    city_low = f"{city_name} {state_name}".lower()
+
+    dish_rules = [
+        (("vada pav", "vadapav", "batata vada"), "vada_pav.jpg", "Dish Preview · Vada Pav"),
+        (("pav bhaji",), "pav_bhaji.jpg", "Dish Preview · Pav Bhaji"),
+        (("misal",), "misal_pav.jpg", "Dish Preview · Misal Pav"),
+        (("sandwich",), "sandwich.jpg", "Dish Preview · Street Sandwich"),
+        (("dhokla", "khaman", "locho"), "dhokla.jpg", "Dish Preview · Dhokla"),
+        (("khandvi",), "khandvi.jpg", "Dish Preview · Khandvi"),
+        (("thepla",), "thepla.jpg", "Dish Preview · Thepla"),
+        (("fafda", "jalebi", "farsan"), "fafda.jpg", "Dish Preview · Gujarati Farsan"),
+        (("gujarati",), "gujarati_thali.jpg", "Dish Preview · Gujarati Thali"),
+        (("mysore masala", "masala dosa", "dosa", "udupi", "darshini"), "masala_dosa.jpg", "Dish Preview · Masala Dosa"),
+        (("bisi bele",), "bisi_bele_bath.jpg", "Dish Preview · Bisi Bele Bath"),
+        (("idli", "thatte"), "idli_sambar.jpg", "Dish Preview · Idli Sambar"),
+        (("maddur",), "maddur_vada.jpg", "Dish Preview · Maddur Vada"),
+        (("medu vada", "vada"), "medu_vada.jpg", "Dish Preview · Medu Vada"),
+        (("filter coffee", "kaapi"), "filter_coffee.jpg", "Cafe Preview · Filter Coffee"),
+        (("mysore pak",), "mysore_pak.jpg", "Dish Preview · Mysore Pak"),
+        (("fish curry", "seafood", "xit kodi", "konkani", "coastal", "prawn"), "goan_fish_curry.jpg", "Dish Preview · Coastal Seafood"),
+        (("bebinca",), "bebinca.jpg", "Dish Preview · Bebinca"),
+        (("balchao",), "prawn_balchao.jpg", "Dish Preview · Prawn Balchao"),
+        (("cafreal", "xacuti"), "cafreal.jpg", "Dish Preview · Goan Cafreal"),
+        (("omelette", "ross"), "ros_omelette.jpg", "Dish Preview · Ros Omelette"),
+        (("chole", "bhature"), "chole_bhature.jpg", "Dish Preview · Chole Bhature"),
+        (("paratha", "paranthe"), "paratha.jpg", "Dish Preview · Stuffed Paratha"),
+        (("chaat", "bhalla", "pani puri", "puchka"), "aloo_chaat.jpg", "Dish Preview · Chaat"),
+        (("butter chicken", "mughlai", "tandoori", "kebab", "north indian"), "butter_chicken.jpg", "Dish Preview · North Indian"),
+        (("biryani", "haleem"), "hyderabadi_biryani.jpg", "Dish Preview · Biryani"),
+        (("kathi", "roll"), "kathi_roll.jpg", "Dish Preview · Kathi Roll"),
+        (("dal baati", "rajasthani"), "dal_baati.jpg", "Dish Preview · Dal Baati"),
+        (("siddu",), "siddu.jpg", "Dish Preview · Himachali Siddu"),
+        (("madra", "dham", "himachali"), "chana_madra.jpg", "Dish Preview · Himachali Dham"),
+        (("thali",), "gujarati_thali.jpg" if ("gujarat" in city_low or "ahmedabad" in city_low) else "indian_thali.jpg", "Dish Preview · Regional Thali"),
+    ]
+    for scope in (name_low, meta_low):
+        for keywords, fname, label in dish_rules:
+            if any(k in scope for k in keywords):
+                return _DINING_PHOTO_PREFIX + fname, label
+
+    v_low = str(venue_type or "").lower()
+    if "cafe" in v_low or any(k in blob for k in ("cafe", "coffee", "bakery", "bakkery", "cake", "pastry", "tea")):
+        pool = [
+            ("bakery_cafe.jpg", "Cafe Preview · Not venue photo"),
+            ("filter_coffee.jpg", "Cafe Preview · Filter Coffee"),
+            ("sandwich.jpg", "Cafe Preview · Light Bites"),
+        ]
+    elif "street" in v_low or any(k in blob for k in ("street", "stall", "fast_food", "chat", "chaat", "snack", "sweets")):
+        if "goa" in city_low:
+            pool = [("ros_omelette.jpg", "Local Food Preview"), ("bebinca.jpg", "Local Food Preview"), ("prawn_balchao.jpg", "Local Food Preview")]
+        elif "gujarat" in city_low or "ahmedabad" in city_low:
+            pool = [("dhokla.jpg", "Local Food Preview"), ("fafda.jpg", "Local Food Preview"), ("khandvi.jpg", "Local Food Preview")]
+        elif "mumbai" in city_low or "maharashtra" in city_low:
+            pool = [("vada_pav.jpg", "Local Food Preview"), ("pav_bhaji.jpg", "Local Food Preview"), ("misal_pav.jpg", "Local Food Preview")]
+        elif "karnataka" in city_low or "bengaluru" in city_low or "mysuru" in city_low:
+            pool = [("masala_dosa.jpg", "Local Food Preview"), ("idli_sambar.jpg", "Local Food Preview"), ("maddur_vada.jpg", "Local Food Preview")]
+        else:
+            pool = [("street_stall.jpg", "Street Food Preview"), ("aloo_chaat.jpg", "Local Food Preview"), ("chole_bhature.jpg", "Local Food Preview")]
+    else:
+        if "goa" in city_low:
+            pool = [("goan_fish_curry.jpg", "Goan Dining Preview"), ("cafreal.jpg", "Goan Dining Preview"), ("prawn_balchao.jpg", "Goan Dining Preview"), ("bakery_cafe.jpg", "Goan Cafe Preview")]
+        elif "gujarat" in city_low or "ahmedabad" in city_low:
+            pool = [("gujarati_thali.jpg", "Gujarati Dining Preview"), ("dhokla.jpg", "Gujarati Snack Preview"), ("thepla.jpg", "Gujarati Kitchen Preview")]
+        elif "mumbai" in city_low or "maharashtra" in city_low:
+            pool = [("indian_thali.jpg", "Dining Preview"), ("pav_bhaji.jpg", "Mumbai Dining Preview"), ("vada_pav.jpg", "Mumbai Food Preview")]
+        elif "karnataka" in city_low or "bengaluru" in city_low or "mysuru" in city_low:
+            pool = [("tiffin_platter.jpg", "Karnataka Tiffin Preview"), ("masala_dosa.jpg", "Karnataka Dining Preview"), ("bisi_bele_bath.jpg", "Karnataka Meal Preview")]
+        else:
+            pool = [("indian_thali.jpg", "Dining Preview"), ("butter_chicken.jpg", "Restaurant Preview"), ("paratha.jpg", "Local Kitchen Preview")]
+
+    choice_idx = abs(hash(name) + idx) % len(pool) if name else (idx % len(pool))
+    return _DINING_PHOTO_PREFIX + pool[choice_idx][0], pool[choice_idx][1]
+
+
+def _pick_stay_fallback(name="", acc_type="Mid-Range Hotels", idx=0):
+    """Return a varied, accommodation-category-matched 16:9 stay preview image + honest label."""
+    pools = {
+        "Luxury Hotels": [
+            ("luxury_1.jpg", "Stay Preview · Luxury Suite"),
+            ("luxury_2.jpg", "Stay Preview · Luxury Stay"),
+            ("luxury_3.jpg", "Stay Preview · Heritage Luxury"),
+        ],
+        "Resorts": [
+            ("resort_1.jpg", "Stay Preview · Resort Pool"),
+            ("resort_2.jpg", "Stay Preview · Villa Resort"),
+        ],
+        "Homestays": [
+            ("homestay_1.jpg", "Stay Preview · Heritage Homestay"),
+            ("homestay_2.jpg", "Stay Preview · Villa Homestay"),
+        ],
+        "Budget Hotels": [
+            ("budget_2.jpg", "Stay Preview · Guesthouse Room"),
+            ("budget_1.jpg", "Stay Preview · Budget Hostel"),
+        ],
+        "Mid-Range Hotels": [
+            ("midrange_1.jpg", "Stay Preview · Boutique Room"),
+            ("midrange_2.jpg", "Stay Preview · Hotel Suite"),
+        ],
+    }
+    pool = pools.get(acc_type, pools["Mid-Range Hotels"])
+    choice_idx = abs(hash(name) + idx) % len(pool) if name else (idx % len(pool))
+    return _STAY_PHOTO_PREFIX + pool[choice_idx][0], pool[choice_idx][1]
 
 # State-level destination hints so entering a state name resolves clearly to a city & prompts user
 STATE_CITY_HINTS = {
@@ -303,10 +466,18 @@ def _resolve_famous_food_dishes(city_name, state_name, restaurants_list=None, fe
     )
 
     dishes_out = []
-    for dish in raw_dishes:
+    for d_idx, dish in enumerate(raw_dishes):
         wtitle = str(dish.get("wiki_title") or "").strip().lower()
         img_entry = img_map.get(wtitle) or {}
-        img = img_entry.get("image_url") or "/static/images/categories/food.svg"
+        fallback_img, _ = _pick_dining_fallback(
+            name=dish["name"],
+            speciality=dish["name"],
+            city_name=city_name,
+            state_name=state_name,
+            idx=d_idx,
+        )
+        img_raw = img_entry.get("image_url")
+        img = _to_media_proxy_url(img_raw, fallback_img) if img_raw else fallback_img
         where_txt = dish.get("where_to_try") or f"Local eateries in {city_name}"
         matching_spots = []
         if restaurants_list:
@@ -322,7 +493,8 @@ def _resolve_famous_food_dishes(city_name, state_name, restaurants_list=None, fe
         dishes_out.append({
             "name": dish["name"],
             "image_url": img,
-            "fallback_image": "/static/images/categories/food.svg",
+            "fallback_image": fallback_img,
+            "has_verified_photo": bool(img_raw),
             "short_description": dish.get("short_description", ""),
             "city_region_label": city_region_label,
             "why_famous": dish.get("why_famous", ""),
@@ -1358,79 +1530,130 @@ def _enrich_items_with_wikipedia_images(names_to_lookup, wiki_places=None):
         return wiki_img_map
 
 
-def _enrich_restaurants_with_verified_photos(food_items, city_name):
+KNOWN_HOTEL_WIKI_ALIASES = {
+    "taj mahal palace": "Taj Mahal Palace Hotel",
+    "the taj mahal palace": "Taj Mahal Palace Hotel",
+    "taj mahal palace hotel": "Taj Mahal Palace Hotel",
+    "the leela palace": "The Leela Palace Bengaluru",
+    "the leela palace bengaluru": "The Leela Palace Bengaluru",
+    "lalitha mahal": "Lalitha Mahal",
+    "lalitha mahal palace": "Lalitha Mahal",
+    "lalitha mahal palace hotel": "Lalitha Mahal",
+    "rambagh palace": "Rambagh Palace",
+    "itc windsor": "ITC Windsor, Bengaluru",
+    "taj west end": "Taj West End",
+    "the oberoi": "The Oberoi, Mumbai",
+    "the imperial": "The Imperial, New Delhi",
+    "taj fort aguada": "Taj Fort Aguada Resort & Spa",
+    "house of mg": "The House of MG",
+    "the house of mg": "The House of MG",
+}
+
+_CULINARY_EXTRACT_RE = re.compile(
+    r"\b(?:restaurant|caf[eé]|eatery|bakery|tiffin|dhaba|sweet shop|chaat|biryani|"
+    r"dosa|paratha|vada|coffee house|tea house|dining|food court|confectionery)\b",
+    re.I,
+)
+_HOTEL_EXTRACT_RE = re.compile(
+    r"\b(?:luxury hotel|heritage hotel|5-star hotel|five-star hotel|palace hotel|"
+    r"hotel|resort|hostel|guest house|guesthouse|homestay|lodge|hospitality)\b",
+    re.I,
+)
+_NON_PLACE_EXTRACT_RE = re.compile(
+    r"\b(?:is a (?:coastal|geographical |administrative )?(?:region|district|village|state|city|town|river|beach|division)|"
+    r"was an? (?:indian|british|american)? ?(?:politician|actor|actress|singer|cricketer|writer|film))\b",
+    re.I,
+)
+
+
+def _enrich_entities_with_verified_photos(
+    items,
+    fallback_resolver,
+    alias_map,
+    extract_regex,
+    wiki_credit="Wikipedia Venue Photo",
+    stop_tokens=None,
+):
     """
-    Attach authentic venue photos from OSM/Wikivoyage tags, Wikidata P18, Wikimedia Commons,
-    and strict Wikipedia venue-article matching. Never assigns unrelated photos across shops.
+    Attach authentic property/venue photos from OSM/Wikivoyage tags, Wikidata P18, Wikimedia Commons,
+    and strict word-boundary Wikipedia matching. Deduplicates photo URLs across distinct entities and
+    assigns distinct category/dish-matched 16:9 previews cleanly when an exact photo is unavailable.
     """
-    fallback_url = _fallback_image_for("food")
     commons_queue = []
     wikidata_queue = []
     wiki_title_queue = {}
+    used_clean_urls = set()
 
-    for item in (food_items or []):
-        if item.get("has_verified_photo"):
+    for idx, item in enumerate(items or []):
+        fb_url, fb_label = fallback_resolver(item, idx)
+        item["fallback_image"] = fb_url
+        if item.get("has_verified_photo") and item.get("image_url"):
             continue
         raw_img = str(item.get("_osm_image_url") or "").strip()
         if raw_img:
             if _is_direct_raster_image_url(raw_img):
-                item["image_url"] = raw_img.replace("http://", "https://", 1) if raw_img.startswith("http://upload.") else raw_img
-                item["has_verified_photo"] = True
-                item["photo_credit"] = "OpenStreetMap / Wikimedia"
-                continue
+                clean_raw = _clean_wikimedia_url(raw_img)
+                if clean_raw not in used_clean_urls:
+                    used_clean_urls.add(clean_raw)
+                    item["image_url"] = _to_media_proxy_url(clean_raw, fb_url)
+                    item["has_verified_photo"] = True
+                    item["photo_credit"] = "OpenStreetMap / Wikimedia"
+                    continue
             c_fn = _extract_commons_filename(raw_img)
             if c_fn:
-                commons_queue.append((item, c_fn, "Wikimedia Commons"))
+                commons_queue.append((item, fb_url, c_fn, "Wikimedia Commons"))
         c_tag = _extract_commons_filename(item.get("_wiki_file_title") or "")
         if c_tag:
-            commons_queue.append((item, c_tag, "Wikimedia Commons"))
+            commons_queue.append((item, fb_url, c_tag, "Wikimedia Commons"))
         qid = str(item.get("_wikidata_qid") or "").strip().upper()
         if re.match(r"^Q\d+$", qid):
-            wikidata_queue.append((item, qid))
+            wikidata_queue.append((item, fb_url, qid))
         wpage = str(item.get("_wiki_page_title") or "").strip()
         if wpage:
             clean_wp = wpage.split(":", 1)[1].strip() if wpage.lower().startswith("en:") else wpage
             if clean_wp:
                 wiki_title_queue[clean_wp] = True
         nm = str(item.get("name") or "").strip()
-        alias = KNOWN_VENUE_WIKI_ALIASES.get(nm.lower())
+        alias = alias_map.get(nm.lower())
         if alias:
             wiki_title_queue[alias] = True
         elif nm and len(wiki_title_queue) < 18:
             wiki_title_queue[nm] = True
 
     if commons_queue:
-        c_urls = _resolve_commons_file_urls([fn for _, fn, _ in commons_queue])
-        for item, fn, credit in commons_queue:
+        c_urls = _resolve_commons_file_urls([fn for _, _, fn, _ in commons_queue])
+        for item, fb_url, fn, credit in commons_queue:
             if not item.get("has_verified_photo") and fn.lower() in c_urls:
-                item["image_url"] = c_urls[fn.lower()]
-                item["has_verified_photo"] = True
-                item["photo_credit"] = credit
+                clean_u = _clean_wikimedia_url(c_urls[fn.lower()])
+                if clean_u not in used_clean_urls:
+                    used_clean_urls.add(clean_u)
+                    item["image_url"] = _to_media_proxy_url(clean_u, fb_url)
+                    item["has_verified_photo"] = True
+                    item["photo_credit"] = credit
 
     if wikidata_queue:
-        need_wd = [(item, q) for item, q in wikidata_queue if not item.get("has_verified_photo")]
+        need_wd = [(item, fb_url, q) for item, fb_url, q in wikidata_queue if not item.get("has_verified_photo")]
         if need_wd:
-            wd_urls = _resolve_wikidata_p18_files([q for _, q in need_wd])
-            for item, q in need_wd:
+            wd_urls = _resolve_wikidata_p18_files([q for _, _, q in need_wd])
+            for item, fb_url, q in need_wd:
                 if q in wd_urls:
-                    item["image_url"] = wd_urls[q]
-                    item["has_verified_photo"] = True
-                    item["photo_credit"] = "Wikidata / Wikimedia Commons"
+                    clean_u = _clean_wikimedia_url(wd_urls[q])
+                    if clean_u not in used_clean_urls:
+                        used_clean_urls.add(clean_u)
+                        item["image_url"] = _to_media_proxy_url(clean_u, fb_url)
+                        item["has_verified_photo"] = True
+                        item["photo_credit"] = "Wikidata / Wikimedia Commons"
 
     if wiki_title_queue:
         wiki_results = _enrich_items_with_wikipedia_images(list(wiki_title_queue.keys()))
-        culinary_extract_words = (
-            "restaurant", "café", "cafe", "eatery", "bakery", "tiffin", "dhaba",
-            "sweet", "chaat", "biryani", "dosa", "paratha", "vada", "food",
-            "coffee", "tea", "dining", "bazaar", "kitchen", "hotel", "mess",
-        )
-        for item in (food_items or []):
+        stop = stop_tokens or {"the", "and", "hotel", "restaurant", "cafe", "sweets", "bar", "resort"}
+        for idx, item in enumerate(items or []):
             if item.get("has_verified_photo"):
                 continue
             nm = str(item.get("name") or "").strip()
             wpage = str(item.get("_wiki_page_title") or "").strip()
             explicit_wp = (wpage.split(":", 1)[1].strip() if wpage.lower().startswith("en:") else wpage)
-            alias_wp = KNOWN_VENUE_WIKI_ALIASES.get(nm.lower())
+            alias_wp = alias_map.get(nm.lower())
 
             matched = None
             if explicit_wp and explicit_wp.lower() in wiki_results:
@@ -1439,24 +1662,71 @@ def _enrich_restaurants_with_verified_photos(food_items, city_name):
                 matched = wiki_results[alias_wp.lower()]
             elif nm.lower() in wiki_results:
                 cand = wiki_results[nm.lower()]
-                ext = (cand.get("extract") or "").lower()
+                ext = cand.get("extract") or ""
                 res_title = (cand.get("resolved_title") or nm).lower()
-                stop = {"the", "and", "hotel", "restaurant", "cafe", "sweets", "bar"}
                 toks = [t for t in re.findall(r"[a-z0-9]{3,}", nm.lower()) if t not in stop]
                 title_ok = not toks or all(t in res_title for t in toks)
-                if title_ok and any(w in ext for w in culinary_extract_words):
+                if title_ok and extract_regex.search(ext) and not _NON_PLACE_EXTRACT_RE.search(ext):
                     matched = cand
 
             if matched and matched.get("image_url"):
-                item["image_url"] = matched["image_url"]
-                item["has_verified_photo"] = True
-                item["photo_credit"] = "Wikipedia Venue Photo"
-            elif not item.get("image_url"):
-                item["image_url"] = fallback_url
+                clean_u = _clean_wikimedia_url(matched["image_url"])
+                if clean_u not in used_clean_urls:
+                    used_clean_urls.add(clean_u)
+                    item["image_url"] = _to_media_proxy_url(clean_u, item["fallback_image"])
+                    item["has_verified_photo"] = True
+                    item["photo_credit"] = wiki_credit
 
-    for item in (food_items or []):
+    for idx, item in enumerate(items or []):
+        if not item.get("has_verified_photo"):
+            fb_url, fb_label = fallback_resolver(item, idx)
+            item["image_url"] = fb_url
+            item["fallback_image"] = fb_url
+            item["has_verified_photo"] = False
+            item["photo_credit"] = fb_label
         for tmp_key in ("_osm_image_url", "_wiki_file_title", "_wiki_page_title", "_wikidata_qid"):
             item.pop(tmp_key, None)
+
+
+def _enrich_restaurants_with_verified_photos(food_items, city_name, state_name=""):
+    """Enrich restaurants/food shops using verified venue images and dish/category 16:9 previews."""
+    def _food_fb(item, idx):
+        return _pick_dining_fallback(
+            name=item.get("name", ""),
+            speciality=item.get("food_speciality", ""),
+            dishes=item.get("famous_dishes", ""),
+            cuisine=item.get("cuisine", ""),
+            venue_type=item.get("venue_type", ""),
+            city_name=city_name,
+            state_name=state_name,
+            idx=idx,
+        )
+
+    _enrich_entities_with_verified_photos(
+        food_items,
+        fallback_resolver=_food_fb,
+        alias_map=KNOWN_VENUE_WIKI_ALIASES,
+        extract_regex=_CULINARY_EXTRACT_RE,
+        wiki_credit="Wikipedia Venue Photo",
+    )
+
+
+def _enrich_hotels_with_verified_photos(hotel_items, city_name):
+    """Enrich recommended hotels using verified property photos and stay-category 16:9 previews."""
+    def _stay_fb(item, idx):
+        return _pick_stay_fallback(
+            name=item.get("name", ""),
+            acc_type=item.get("accommodation_type", "Mid-Range Hotels"),
+            idx=idx,
+        )
+
+    _enrich_entities_with_verified_photos(
+        hotel_items,
+        fallback_resolver=_stay_fb,
+        alias_map=KNOWN_HOTEL_WIKI_ALIASES,
+        extract_regex=_HOTEL_EXTRACT_RE,
+        wiki_credit="Verified Property Photo",
+    )
 
 
 # ============================================================
@@ -2103,10 +2373,21 @@ def get_destination_guide(
             price_txt = _format_google_price_level(p_lvl) if p_lvl else CHECK_PRICE_TEXT
             if price_txt == UNAVAILABLE_TEXT:
                 price_txt = CHECK_PRICE_TEXT
+            hotel_fb_map = {
+                "Luxury Hotels": "luxury",
+                "Resorts": "resort",
+                "Homestays": "homestay",
+                "Budget Hotels": "budget",
+                "Mid-Range Hotels": "midrange",
+            }
+            gp_hotel_photo = _google_photo_proxy_url(gp, fallback=hotel_fb_map.get(acc_type, "hotel"))
+            fb_stay_url, fb_stay_label = _pick_stay_fallback(nm, acc_type, len(raw_hotels))
             _add_hotel({
                 "name": nm,
-                "image_url": _google_photo_proxy_url(gp) or _fallback_image_for(acc_type),
-                "fallback_image": _fallback_image_for(acc_type),
+                "image_url": gp_hotel_photo or fb_stay_url,
+                "fallback_image": fb_stay_url,
+                "has_verified_photo": bool(gp_hotel_photo),
+                "photo_credit": "Google Places Photo" if gp_hotel_photo else fb_stay_label,
                 "location": gp.get("formattedAddress") or city_name,
                 "distance_from_center": dist_c,
                 "short_description": ((gp.get("editorialSummary") or {}).get("text") or f"{acc_type} accommodation in {city_name}."),
@@ -2136,10 +2417,13 @@ def get_destination_guide(
             dist_c = _nearest_attraction_distance(wlat, wlon)
             raw_price = wv.get("price") or ""
             price_txt = (raw_price[:95] + "...") if len(raw_price) > 95 else raw_price
+            fb_stay_url, fb_stay_label = _pick_stay_fallback(nm, acc_type, len(raw_hotels))
             _add_hotel({
                 "name": nm,
-                "image_url": _fallback_image_for(acc_type),
-                "fallback_image": _fallback_image_for(acc_type),
+                "image_url": fb_stay_url,
+                "fallback_image": fb_stay_url,
+                "has_verified_photo": False,
+                "photo_credit": fb_stay_label,
                 "location": wv.get("address") or wv.get("directions") or city_name,
                 "distance_from_center": dist_c,
                 "short_description": (content[:200] + "..." if len(content) > 200 else content) or f"{acc_type} listed in {city_name} travel guide.",
@@ -2152,6 +2436,9 @@ def get_destination_guide(
                 "lon": wlon,
                 "is_live_api": True,
                 "source": "Wikivoyage Travel Guide",
+                "_wiki_file_title": (wv.get("image") or "").strip(),
+                "_wiki_page_title": (wv.get("wikipedia") or "").strip(),
+                "_wikidata_qid": (wv.get("wikidata") or "").strip(),
             })
 
         # 3) OpenStreetMap Photon Real Stays (Hotels, Resorts, Homestays/Guest Houses, Hostels)
@@ -2160,10 +2447,13 @@ def get_destination_guide(
                 continue
             acc_type = _classify_hotel_type(ph["name"], ph["osm_value"])
             dist_c = _nearest_attraction_distance(ph.get("lat"), ph.get("lon"))
+            fb_stay_url, fb_stay_label = _pick_stay_fallback(ph["name"], acc_type, len(raw_hotels))
             _add_hotel({
                 "name": ph["name"],
-                "image_url": _fallback_image_for(acc_type),
-                "fallback_image": _fallback_image_for(acc_type),
+                "image_url": fb_stay_url,
+                "fallback_image": fb_stay_url,
+                "has_verified_photo": False,
+                "photo_credit": fb_stay_label,
                 "location": ph["location"],
                 "distance_from_center": dist_c,
                 "short_description": f"{acc_type} located in {ph['location']}, verified via OpenStreetMap.",
@@ -2184,10 +2474,13 @@ def get_destination_guide(
                 continue
             tier_map = {"Budget": "Budget Hotels", "Moderate": "Mid-Range Hotels", "Premium": "Luxury Hotels"}
             acc_type = _classify_hotel_type(dh["name"], "", dh["description"], sleep_tier=tier_map.get(dh["category"], "Mid-Range Hotels"))
+            fb_stay_url, fb_stay_label = _pick_stay_fallback(dh["name"], acc_type, len(raw_hotels))
             _add_hotel({
                 "name": dh["name"],
-                "image_url": _fallback_image_for(acc_type),
-                "fallback_image": _fallback_image_for(acc_type),
+                "image_url": fb_stay_url,
+                "fallback_image": fb_stay_url,
+                "has_verified_photo": False,
+                "photo_credit": fb_stay_label,
                 "location": f"{dh['area']}, {dh['destination']}",
                 "distance_from_center": f"Near {dh['area']} tourist belt (indicative)",
                 "short_description": dh["description"],
@@ -2201,6 +2494,8 @@ def get_destination_guide(
                 "is_live_api": False,
                 "source": "Budget Reference Stay",
             })
+
+        _enrich_hotels_with_verified_photos(raw_hotels, city_name)
 
         # --- Build Famous Food Shops & Restaurants Pool ---
         raw_food = []
@@ -2382,7 +2677,7 @@ def get_destination_guide(
                 "source": "Locally Curated Example (Not live listing)",
             })
 
-        _enrich_restaurants_with_verified_photos(raw_food, city_name)
+        _enrich_restaurants_with_verified_photos(raw_food, city_name, state_name)
 
         def _food_sort_key(item):
             src = item.get("source", "")
